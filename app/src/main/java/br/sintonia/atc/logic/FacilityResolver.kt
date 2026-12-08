@@ -3,7 +3,7 @@ package br.sintonia.atc.logic
 import br.sintonia.atc.data.Aircraft
 import br.sintonia.atc.data.Confidence
 import br.sintonia.atc.data.Facility
-import br.sintonia.atc.data.FrequencyRepository
+import br.sintonia.atc.data.AirportRepository
 import br.sintonia.atc.data.Geo
 import br.sintonia.atc.data.Tuning
 import kotlin.math.roundToInt
@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * do handoff. Por isso cada resultado carrega a confiança e o próximo órgão
  * provável, para a interface oferecer os dois.
  */
-class FacilityResolver(private val freqs: FrequencyRepository) {
+class FacilityResolver(private val freqs: AirportRepository) {
 
     companion object {
         const val CTR_RADIUS_NM = 8.0      // cilindro aproximado da zona de controle
@@ -28,6 +28,19 @@ class FacilityResolver(private val freqs: FrequencyRepository) {
         const val TAXI_SPEED_KT = 30.0     // abaixo disso ainda está rodando no pátio
         const val PATTERN_ALT_FT = 2500    // AGL: tráfego local, ainda com a torre
         const val TMA_CEILING_FT = 12000   // acima disso o centro assume
+    }
+
+    /** Versão barata, só a classificação, para colorir centenas de aviões no mapa. */
+    fun quickFacility(ac: Aircraft): Facility {
+        val apt = freqs.nearestControlled(ac.lat, ac.lon, withinNm = 80.0) ?: return Facility.CENTER
+        val distNm = Geo.distanceNm(ac.lat, ac.lon, apt.lat, apt.lon)
+        val aglFt = (ac.altFt ?: apt.elevationFt) - apt.elevationFt
+        return when {
+            ac.onGround && ac.groundSpeedKt < TAXI_SPEED_KT -> Facility.GROUND
+            ac.onGround || (aglFt < PATTERN_ALT_FT && distNm < CTR_RADIUS_NM) -> Facility.TOWER
+            aglFt < TMA_CEILING_FT && distNm < TMA_RADIUS_NM -> Facility.APPROACH
+            else -> Facility.CENTER
+        }
     }
 
     fun resolve(ac: Aircraft): Tuning {
@@ -95,17 +108,37 @@ class FacilityResolver(private val freqs: FrequencyRepository) {
 
     private fun centerTuning(ac: Aircraft, why: String): Tuning {
         val sector = AccSectors.find(ac.lat, ac.lon, ac.altFt ?: 0)
+        if (sector == null) {
+            // Sem setor digitado: usa a frequência de centro que algum aeroporto
+            // próximo publica no OurAirports (CNTR/ACC). Confiança baixa, mas é
+            // um palpite real em vez de nada.
+            val apt = freqs.nearest(ac.lat, ac.lon, 150.0) { a ->
+                freqs.frequenciesOf(a.ident).any { it.type in AirportRepository.CENTER_TYPES }
+            }
+            val f = apt?.let { a ->
+                freqs.frequenciesOf(a.ident).firstOrNull { it.type in AirportRepository.CENTER_TYPES }
+            }
+            return Tuning(
+                facility = Facility.CENTER,
+                frequencyMhz = f?.mhz,
+                facilityName = f?.let { it.description.ifBlank { "Centro" } + " · via ${apt.ident}" }
+                    ?: "Centro · setor não mapeado",
+                confidence = Confidence.LOW,
+                reasoning = why,
+                airportIdent = null,
+                next = null
+            )
+        }
         return Tuning(
             facility = Facility.CENTER,
-            frequencyMhz = sector?.primaryMhz,
-            facilityName = sector?.name ?: "Centro · setor não mapeado",
-            confidence = if (sector == null) Confidence.LOW
-            else if ((ac.altFt ?: 0) < 14000) Confidence.MEDIUM else Confidence.HIGH,
+            frequencyMhz = sector.primaryMhz,
+            facilityName = sector.name,
+            confidence = if ((ac.altFt ?: 0) < 14000) Confidence.MEDIUM else Confidence.HIGH,
             reasoning = why,
             airportIdent = null,
             next = null
         )
     }
 
-    private fun fmt(nm: Double) = String.format("%.1f", nm)
+    private fun fmt(nm: Double) = String.format(java.util.Locale("pt", "BR"), "%.1f", nm)
 }

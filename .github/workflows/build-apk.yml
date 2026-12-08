@@ -5,7 +5,7 @@ name: Build APK
 # tag v*, publica como Release para baixar direto no celular.
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     tags: ["v*"]
   workflow_dispatch:
 

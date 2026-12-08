@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Sintonia" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#070B12</item>
-        <item name="android:navigationBarColor">#070B12</item>
-        <item name="android:windowBackground">#070B12</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#0D141F</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:colorAccent">#38D6FF</item>
     </style>
 </resources>
