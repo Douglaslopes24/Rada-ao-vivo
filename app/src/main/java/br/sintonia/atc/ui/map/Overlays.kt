@@ -42,7 +42,7 @@ private fun MapView.inView(p: Point, margin: Int) =
 
 // ============================================================================ aviões
 
-class AircraftOverlay(private val density: Float) : Overlay() {
+class AircraftOverlay(private val density: Float, private val board: LabelBoard) : Overlay() {
 
     var aircraft: List<Aircraft> = emptyList()
     var facilities: Map<String, Facility> = emptyMap()
@@ -124,23 +124,27 @@ class AircraftOverlay(private val density: Float) : Overlay() {
         c.drawPath(plane, stroke)
         c.restore()
 
-        if (label) {
-            val name = a.label
-            val y = pt.y + 13f * scale + 12f * density
-            if (selected) {
-                val alt = if (a.onGround) "SOLO" else a.altFt?.let { if (it >= 18000) "FL${it / 100}" else "${it}ft" } ?: ""
-                val line = "$name  $alt"
-                val w = text.measureText(line)
-                rect.set(pt.x - w / 2 - 6 * density, y - 11 * density, pt.x + w / 2 + 6 * density, y + 4 * density)
-                c.drawRoundRect(rect, 6 * density, 6 * density, tagBg)
-                tagBorder.color = argb(color, 0.8f)
-                c.drawRoundRect(rect, 6 * density, 6 * density, tagBorder)
-                c.drawText(line, pt.x - w / 2, y, text)
-            } else {
-                val w = text.measureText(name)
-                c.drawText(name, pt.x - w / 2, y, textHalo)
-                c.drawText(name, pt.x - w / 2, y, text)
-            }
+        if (selected) {
+            // Etiqueta do selecionado: sempre visível, logo abaixo do halo.
+            val alt = if (a.onGround) "SOLO" else a.altFt?.let { if (it >= 18000) "FL${it / 100}" else "${it}ft" } ?: ""
+            val line = "${a.label}  $alt"
+            val w = text.measureText(line)
+            val top = pt.y + 26f * density
+            rect.set(pt.x - w / 2 - 6 * density, top, pt.x + w / 2 + 6 * density, top + 17f * density)
+            c.drawRoundRect(rect, 6 * density, 6 * density, tagBg)
+            tagBorder.color = argb(color, 0.8f)
+            c.drawRoundRect(rect, 6 * density, 6 * density, tagBorder)
+            text.color = argb(Sky.Text)
+            c.drawText(line, pt.x - w / 2, top + 12.5f * density, text)
+            board.obstacle(pt.x.toFloat(), pt.y.toFloat(), 23f * density)
+            board.obstacle(rect)
+        } else {
+            board.obstacle(pt.x.toFloat(), pt.y.toFloat(), 10f * s)
+            if (label) board.label(
+                a.label, pt.x.toFloat(), pt.y.toFloat(), 10f * s, text, textHalo,
+                if (a.isEmergency) argb(Sky.Red) else argb(Sky.Text),
+                if (a.isEmergency) LabelBoard.EMERGENCY else LabelBoard.AIRCRAFT
+            )
         }
     }
 
@@ -162,9 +166,11 @@ class AircraftOverlay(private val density: Float) : Overlay() {
 
 // ============================================================================ aeroportos e pistas
 
-class AirportOverlay(private val density: Float) : Overlay() {
+class AirportOverlay(private val density: Float, private val board: LabelBoard) : Overlay() {
 
     var airports: List<Airport> = emptyList()
+    /** Origem e destino do voo aberto: ident → cor (verde/âmbar). */
+    var highlight: Map<String, androidx.compose.ui.graphics.Color> = emptyMap()
     var runways: List<Runway> = emptyList()
     var selected: String? = null
     var visible = true
@@ -230,8 +236,11 @@ class AirportOverlay(private val density: Float) : Overlay() {
         // Do menos para o mais importante, para os grandes ficarem por cima.
         for (i in airports.indices.reversed()) {
             val a = airports[i]
-            if (a.ident == selected) continue
+            if (a.ident == selected || a.ident in highlight) continue
             drawAirport(c, map, a, zoom, labelsFor(a), false)
+        }
+        for (a in airports) {
+            if (a.ident in highlight && a.ident != selected) drawAirport(c, map, a, zoom, true, false)
         }
         airports.firstOrNull { it.ident == selected }?.let { drawAirport(c, map, it, zoom, true, true) }
     }
@@ -242,13 +251,22 @@ class AirportOverlay(private val density: Float) : Overlay() {
         if (!map.inView(p1, 40)) return
         val x = p1.x.toFloat()
         val y = p1.y.toFloat()
-        val accent = if (sel) Sky.Amber else if (a.hasTower) Sky.Cyan else Sky.TextDim
-        val big = a.hasTower && (a.type == AirportType.LARGE || zoom >= 7.5 || sel)
+        val hl = highlight[a.ident]
+        val accent = hl ?: if (sel) Sky.Amber else if (a.hasTower) Sky.Cyan else Sky.TextDim
+        val strong = sel || hl != null
+        val big = strong || (a.hasTower && (a.type == AirportType.LARGE || zoom >= 7.5))
+        val priority = when {
+            sel -> LabelBoard.SELECTED
+            hl != null -> LabelBoard.ROUTE
+            a.type == AirportType.LARGE -> LabelBoard.AIRPORT_LARGE
+            a.type == AirportType.MEDIUM -> LabelBoard.AIRPORT_MEDIUM
+            else -> LabelBoard.AIRPORT_SMALL
+        }
         if (big) {
-            val r = (if (a.type == AirportType.LARGE) 10.5f else 9f) * density * (if (sel) 1.25f else 1f)
+            val r = (if (a.type == AirportType.LARGE) 10.5f else 9f) * density * (if (strong) 1.25f else 1f)
             c.drawCircle(x, y, r, badge)
             ring.color = argb(accent, if (sel) 1f else 0.85f)
-            ring.strokeWidth = (if (sel) 2.2f else 1.4f) * density
+            ring.strokeWidth = (if (strong) 2.2f else 1.4f) * density
             c.drawCircle(x, y, r, ring)
             val gs = r * 1.15f
             glyph.color = argb(accent)
@@ -256,7 +274,8 @@ class AirportOverlay(private val density: Float) : Overlay() {
             c.translate(x - gs / 2, y - gs / 2)
             c.drawPath(towerPath(gs), glyph)
             c.restore()
-            if (withLabel) drawLabel(c, a, x, y + r + 12f * density, accent)
+            board.obstacle(x, y, r)
+            if (withLabel) requestLabel(a, x, y, r, accent, priority)
         } else {
             val r = when (a.type) {
                 AirportType.LARGE -> 4.5f
@@ -267,16 +286,14 @@ class AirportOverlay(private val density: Float) : Overlay() {
             c.drawCircle(x, y, r + 1.5f * density, dot)
             dot.color = argb(accent, if (a.hasTower) 1f else 0.8f)
             c.drawCircle(x, y, r, dot)
-            if (withLabel) drawLabel(c, a, x, y + r + 12f * density, accent)
+            board.obstacle(x, y, r + 1.5f * density)
+            if (withLabel) requestLabel(a, x, y, r + 1.5f * density, accent, priority)
         }
     }
 
-    private fun drawLabel(c: Canvas, a: Airport, x: Float, y: Float, color: androidx.compose.ui.graphics.Color) {
+    private fun requestLabel(a: Airport, x: Float, y: Float, r: Float, color: androidx.compose.ui.graphics.Color, priority: Int) {
         val t = if (a.iata.isNotBlank() && a.type != AirportType.SMALL) "${a.ident} ${a.iata}" else a.ident
-        val w = label.measureText(t)
-        label.color = argb(color)
-        c.drawText(t, x - w / 2, y, labelHalo)
-        c.drawText(t, x - w / 2, y, label)
+        board.label(t, x, y, r, label, labelHalo, argb(color), priority)
     }
 
     private fun drawRunways(c: Canvas, map: MapView, zoom: Double) {
@@ -314,11 +331,13 @@ class AirportOverlay(private val density: Float) : Overlay() {
 
 // ============================================================================ trajetória e rota
 
-class TrackOverlay(private val density: Float) : Overlay() {
+class TrackOverlay(private val density: Float, private val board: LabelBoard) : Overlay() {
 
     var track: List<TrackPoint> = emptyList()
     var current: Aircraft? = null
     var route: FlightRoute? = null
+    /** Pontas da rota que a camada de aeroportos já desenha destacadas (não repetir o marcador). */
+    var drawnByAirports: Set<String> = emptySet()
 
     private val gp = GeoPoint(0.0, 0.0)
     private val a = Point()
@@ -378,8 +397,8 @@ class TrackOverlay(private val density: Float) : Overlay() {
             }
         }
 
-        r?.origin?.let { endpoint(c, map, it.lat, it.lon, it.code, Sky.Green) }
-        r?.destination?.let { endpoint(c, map, it.lat, it.lon, it.code, Sky.Amber) }
+        r?.origin?.let { if (it.icao !in drawnByAirports) endpoint(c, map, it.lat, it.lon, it.code, Sky.Green) }
+        r?.destination?.let { if (it.icao !in drawnByAirports) endpoint(c, map, it.lat, it.lon, it.code, Sky.Amber) }
     }
 
     private fun drawGc(c: Canvas, map: MapView, la1: Double, lo1: Double, la2: Double, lo2: Double, paint: Paint) {
@@ -405,13 +424,7 @@ class TrackOverlay(private val density: Float) : Overlay() {
         c.drawCircle(a.x.toFloat(), a.y.toFloat(), r, endFill)
         endRing.color = argb(color)
         c.drawCircle(a.x.toFloat(), a.y.toFloat(), r, endRing)
-        val w = endText.measureText(code)
-        val ty = a.y - r - 6f * density
-        c.drawText(code, a.x - w / 2, ty, endTextHalo)
-        endText.color = argb(color)
-        c.drawText(code, a.x - w / 2, ty, endText)
+        board.obstacle(a.x.toFloat(), a.y.toFloat(), r)
+        board.label(code, a.x.toFloat(), a.y.toFloat(), r, endText, endTextHalo, argb(color), LabelBoard.ROUTE)
     }
-
-    @Suppress("unused")
-    private fun clamp(v: Float, lo: Float, hi: Float) = min(max(v, lo), hi)
 }

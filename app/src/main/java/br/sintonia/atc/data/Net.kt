@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * é preciso identificar o app e dar um endereço de contato.
  */
 object Net {
-    const val USER_AGENT = "SintoniaATC/0.2 (+https://github.com/douglaslopes24/rada-ao-vivo)"
+    const val USER_AGENT = "SintoniaATC/0.2.1 (+https://github.com/douglaslopes24/rada-ao-vivo)"
 
     val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

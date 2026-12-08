@@ -42,15 +42,26 @@ import java.io.File
 class MapHolder(ctx: Context, initial: Triple<Double, Double, Double>) {
     val density = ctx.resources.displayMetrics.density
     val map: MapView
-    val airports = AirportOverlay(density)
-    val track = TrackOverlay(density)
-    val aircraft = AircraftOverlay(density)
+    private val board = LabelBoard(density)
+    val airports = AirportOverlay(density, board)
+    val track = TrackOverlay(density, board)
+    val aircraft = AircraftOverlay(density, board)
+    private val labels = LabelOverlay(board)
     var myLocation: MyLocationNewOverlay? = null
     var lastCameraId = 0L
     var base: BaseMap? = null
     var onViewport: ((Viewport) -> Unit)? = null
     var onTapEmpty: (() -> Unit)? = null
     var onUserLocation: ((Double, Double) -> Unit)? = null
+
+    /** Faixas cobertas pela busca (topo) e pelo painel aberto (base), em px. */
+    private var topInset = 0
+    private var bottomInset = 0
+    private var expectPanel = false
+    private var pendingCam: CameraRequest? = null
+    private var lastSelHex: String? = null
+    private var ensureHex: String? = null
+    private var selected: br.sintonia.atc.data.Aircraft? = null
 
     init {
         Configuration.getInstance().apply {
@@ -82,6 +93,7 @@ class MapHolder(ctx: Context, initial: Triple<Double, Double, Double>) {
         map.overlays.add(airports)
         map.overlays.add(track)
         map.overlays.add(aircraft)
+        map.overlays.add(labels)
         map.overlays.add(CopyrightOverlay(ctx).apply {
             setTextSize(9)
             setTextColor(Sky.TextDim.toArgb())
@@ -159,16 +171,68 @@ class MapHolder(ctx: Context, initial: Triple<Double, Double, Double>) {
         track.current = state.flight?.aircraft
         track.track = state.flight?.track.orEmpty()
         track.route = state.flight?.route
-        state.camera?.let { moveTo(it) }
+        // Origem/destino viram aeroportos destacados quando estão na camada; senão a trilha desenha o marcador.
+        val route = state.flight?.route
+        val ends = buildMap {
+            route?.origin?.icao?.takeIf { it.isNotBlank() }?.let { put(it, Sky.Green) }
+            route?.destination?.icao?.takeIf { it.isNotBlank() }?.let { put(it, Sky.Amber) }
+        }
+        val shown = if (state.showAirports) state.airportsInView.mapTo(HashSet()) { it.ident } else emptySet()
+        airports.highlight = ends.filterKeys { it in shown }
+        track.drawnByAirports = airports.highlight.keys
+
+        expectPanel = state.flight != null || state.airport != null
+        selected = state.flight?.aircraft
+        val hex = selected?.hex
+        if (hex != lastSelHex) { lastSelHex = hex; ensureHex = hex }
+        state.camera?.let { if (it.id != lastCameraId) { lastCameraId = it.id; pendingCam = it } }
+        frame()
         map.invalidate()
     }
 
-    private fun moveTo(cam: CameraRequest) {
-        if (cam.id == lastCameraId) return
-        lastCameraId = cam.id
-        val target = GeoPoint(cam.lat, cam.lon)
-        if (cam.zoom != null) map.controller.animateTo(target, cam.zoom, 900L)
-        else map.controller.animateTo(target)
+    fun setInsets(top: Int, bottom: Int) {
+        if (top == topInset && bottom == bottomInset) return
+        topInset = top
+        bottomInset = bottom
+        labels.topBand = top
+        labels.bottomBand = bottom
+        frame()
+        map.invalidate()
+    }
+
+    /** Enquadra câmera e avião selecionado na faixa livre entre a busca e o painel. */
+    private fun frame() {
+        if (map.width == 0 || map.height == 0) return
+        // Painel abrindo mas ainda sem altura medida: espera para não centralizar atrás dele.
+        if (expectPanel && bottomInset == 0) return
+        pendingCam?.let { cam ->
+            pendingCam = null
+            ensureHex = null
+            val target = centerFor(cam.lat, cam.lon, cam.zoom)
+            if (cam.zoom != null) map.controller.animateTo(target, cam.zoom, 900L)
+            else map.controller.animateTo(target)
+            return
+        }
+        val ac = selected ?: return
+        if (ensureHex != ac.hex) return
+        ensureHex = null
+        val (lat, lon) = predicted(ac)
+        val p = map.projection.toPixels(GeoPoint(lat, lon), null)
+        val m = 40 * density
+        val inside = p.y > topInset + m && p.y < map.height - bottomInset - m && p.x > m && p.x < map.width - m
+        if (!inside) map.controller.animateTo(centerFor(lat, lon, null))
+    }
+
+    /** Centro do mapa que deixa (lat, lon) no meio da faixa visível, no zoom de destino. */
+    private fun centerFor(lat: Double, lon: Double, zoom: Double?): GeoPoint {
+        val h = map.height
+        val desiredY = (topInset + (h - bottomInset)) / 2.0
+        val dy = h / 2.0 - desiredY
+        if (kotlin.math.abs(dy) < 2) return GeoPoint(lat, lon)
+        val scale = Math.pow(2.0, map.zoomLevelDouble - (zoom ?: map.zoomLevelDouble))
+        val p = map.projection.toPixels(GeoPoint(lat, lon), null)
+        val g = map.projection.fromPixels(p.x, (p.y + dy * scale).toInt())
+        return GeoPoint(g.latitude.coerceIn(-84.0, 84.0), lon)
     }
 }
 
@@ -181,7 +245,9 @@ fun AtcMap(
     onTapAirport: (String) -> Unit,
     onTapEmpty: () -> Unit,
     onUserLocation: (Double, Double) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    topInsetPx: Int = 0,
+    bottomInsetPx: Int = 0
 ) {
     val ctx = LocalContext.current
     val holder = remember { MapHolder(ctx, initial) }
@@ -219,5 +285,8 @@ fun AtcMap(
         }
     }
 
-    AndroidView(factory = { holder.map }, modifier = modifier, update = { holder.apply(state) })
+    AndroidView(factory = { holder.map }, modifier = modifier, update = {
+        holder.apply(state)
+        holder.setInsets(topInsetPx, bottomInsetPx)
+    })
 }

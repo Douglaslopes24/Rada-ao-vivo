@@ -108,16 +108,17 @@ fun FlightPanelView(
     onClose: () -> Unit,
     onFollow: () -> Unit,
     onOpenAirport: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startExpanded: Boolean = false
 ) {
-    var expanded by rememberSaveable(panel.aircraft.hex) { mutableStateOf(false) }
+    var expanded by rememberSaveable(panel.aircraft.hex) { mutableStateOf(startExpanded) }
     val ac = panel.aircraft
     val route = panel.route
     SheetContainer(modifier) {
         Column(
             Modifier
                 .animateContentSize()
-                .heightIn(max = if (expanded) 620.dp else 400.dp)
+                .heightIn(max = if (expanded) 640.dp else 440.dp)
         ) {
             // alça
             Box(
@@ -133,12 +134,13 @@ fun FlightPanelView(
                     Spacer(Modifier.height(8.dp))
                     Pill("SEM SINAL AGORA · ÚLTIMA POSIÇÃO ${Fmt.ago(ac.fetchedAt).uppercase()}", Sky.Amber)
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 RouteBlock(ac, route, panel.routeLoaded, onOpenAirport)
-                Spacer(Modifier.height(12.dp))
-                QuickStats(ac)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
+                // Frequência e áudio logo depois da rota: é o que cabe no painel fechado.
                 AtcCard(panel, audio)
+                Spacer(Modifier.height(10.dp))
+                QuickStats(ac)
 
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionChip(

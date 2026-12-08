@@ -36,12 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -108,6 +110,9 @@ fun MapScreen(
     onLocate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val panelOpen = state.flight != null || state.airport != null
+    var topPx by remember { mutableIntStateOf(0) }
+    var bottomPx by remember { mutableIntStateOf(0) }
     Box(modifier.fillMaxSize()) {
         AtcMap(
             state = state,
@@ -117,12 +122,14 @@ fun MapScreen(
             onTapAirport = vm.onTapAirport,
             onTapEmpty = vm.clearSelection,
             onUserLocation = vm.onUserLocation,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            topInsetPx = topPx,
+            bottomInsetPx = if (panelOpen) bottomPx else 0
         )
 
         // Topo: busca + status
         Column(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+            Modifier.fillMaxWidth().onSizeChanged { topPx = it.height }.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             SearchPill(onOpenSearch)
             Spacer(Modifier.height(8.dp))
@@ -130,7 +137,6 @@ fun MapScreen(
         }
 
         // Lateral direita
-        val panelOpen = state.flight != null || state.airport != null
         Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, bottom = if (panelOpen) 200.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -140,7 +146,7 @@ fun MapScreen(
         }
 
         // Rodapé: legenda ou painel
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
             AnimatedVisibility(
                 !panelOpen,
                 enter = fadeIn(),

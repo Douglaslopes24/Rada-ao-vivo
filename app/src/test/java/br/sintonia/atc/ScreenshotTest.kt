@@ -70,6 +70,9 @@ class ScreenshotTest {
 
     private fun shot(name: String) {
         compose.mainClock.advanceTimeBy(500)
+        // Deixa terminar animações de câmera do mapa (rodam no looper principal).
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        compose.mainClock.advanceTimeBy(500)
         val v = root!!.rootView
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bmp))
@@ -169,7 +172,7 @@ class ScreenshotTest {
     fun flightPanelExpanded() {
         content {
             Box(Modifier.fillMaxSize().background(Sky.Bg)) {
-                FlightPanelView(panel, false, audio(), {}, {}, {}, Modifier.align(Alignment.BottomCenter))
+                FlightPanelView(panel, false, audio(), {}, {}, {}, Modifier.align(Alignment.BottomCenter), startExpanded = true)
             }
         }
         shot("03-painel-voo")
