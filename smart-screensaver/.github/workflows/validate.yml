@@ -18,11 +18,15 @@ jobs:
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
+    # A validação do HACS só funciona em repositórios públicos.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
         with:
           category: integration
+          # A integração ainda não está no repositório home-assistant/brands.
+          ignore: brands
 
   python:
     runs-on: ubuntu-latest

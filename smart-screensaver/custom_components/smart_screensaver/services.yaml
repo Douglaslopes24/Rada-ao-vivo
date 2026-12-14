@@ -1,7 +1,5 @@
 activate:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
   fields:
@@ -20,22 +18,16 @@ activate:
 
 deactivate:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
 
 toggle:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
 
 set_layout:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
   fields:
@@ -47,8 +39,6 @@ set_layout:
 
 show_message:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
   fields:
@@ -73,7 +63,5 @@ show_message:
 
 reload_browser:
   target:
-    device:
-      integration: smart_screensaver
     entity:
       integration: smart_screensaver
