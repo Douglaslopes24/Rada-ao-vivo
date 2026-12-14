@@ -6,12 +6,13 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import entity_registry as er
 import homeassistant.util.dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.smart_screensaver.const import DOMAIN
+from custom_components.smart_screensaver.util import find_ha_device
 
 DEVICE = "ssv_tablet_sala"
 INFO = {
@@ -80,7 +81,7 @@ async def test_runtime_connect_creates_pending_device(
     device = manager.store.devices[DEVICE]
     assert device["name"].startswith("Tablet Samsung") or "Android" in device["name"]
     # Navegador não registrado não vira dispositivo no Home Assistant.
-    assert not dr.async_get(hass).async_get_device(identifiers={(DOMAIN, DEVICE)})
+    assert not find_ha_device(hass, DEVICE)
 
 
 async def test_register_creates_ha_device_and_entities(
@@ -92,7 +93,7 @@ async def test_register_creates_ha_device_and_entities(
     assert config["device"]["registered"] is True
     assert config["context"]["allowed"] is True
 
-    device_entry = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, DEVICE)})
+    device_entry = find_ha_device(hass, DEVICE)
     assert device_entry is not None and device_entry.name == "Tablet da sala"
     entities = er.async_entries_for_device(er.async_get(hass), device_entry.id)
     domains = sorted(entry.domain for entry in entities)
@@ -133,7 +134,7 @@ async def test_switch_and_number_update_device(
     await connect(hass_ws_client, hass)
     await register(hass)
     registry = er.async_get(hass)
-    device_entry = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, DEVICE)})
+    device_entry = find_ha_device(hass, DEVICE)
     entities = {
         e.domain: e.entity_id
         for e in er.async_entries_for_device(registry, device_entry.id)
@@ -167,7 +168,7 @@ async def test_services_send_commands(
     command = await runtime.next("command")
     assert command["command"] == "message" and command["message"] == "Olá"
 
-    device_entry = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, DEVICE)})
+    device_entry = find_ha_device(hass, DEVICE)
     await hass.services.async_call(
         DOMAIN, "deactivate", {"device_id": device_entry.id}, blocking=True
     )
@@ -322,6 +323,8 @@ async def test_editor_layout_and_device_flow(
     )
     assert reply["success"]
     assert DEVICE not in hass.data[DOMAIN].store.devices
+    # O navegador ainda aberto é mandado se reconectar.
+    assert (await runtime.next("reload"))["type"] == "reload"
 
 
 async def test_disconnect_grace(

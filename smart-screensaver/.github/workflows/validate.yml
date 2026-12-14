@@ -30,11 +30,17 @@ jobs:
 
   python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 instala o Home Assistant 2026.2; 3.14, o mais recente disponível
+        # para testes. Assim mudanças de API nas versões novas aparecem aqui.
+        python: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
       - run: python script/install_test_deps.py
       - run: ruff check custom_components tests script && ruff format --check custom_components tests script
       - run: pytest tests -q

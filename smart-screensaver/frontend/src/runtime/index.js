@@ -9,7 +9,7 @@ import { uid, waitFor } from "../shared/util.js";
 import { REASONS, ScreensaverController } from "./controller.js";
 import "./overlay.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const ID_KEY = "smart_screensaver_device_id";
 const RESUME_KEY = "smart_screensaver_resume";
 const DISABLE_KEY = "smart_screensaver_disabled";

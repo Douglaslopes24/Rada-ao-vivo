@@ -50,6 +50,7 @@ from .const import (
 from .model import validate_layout
 from .rules import compute_context, condition_matches
 from .store import ScreensaverStore, StoreError
+from .util import find_ha_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -205,10 +206,14 @@ class ScreensaverManager:
                 sender({"type": "reload"})
             runtime.connections.clear()
             self._teardown_watchers(runtime)
-            for timer in (runtime.disconnect_timer, runtime.screen_timer):
-                if timer:
-                    timer()
-            runtime.disconnect_timer = runtime.screen_timer = None
+            self._cancel_timers(runtime)
+
+    @staticmethod
+    def _cancel_timers(runtime: DeviceRuntime) -> None:
+        for timer in (runtime.disconnect_timer, runtime.screen_timer):
+            if timer:
+                timer()
+        runtime.disconnect_timer = runtime.screen_timer = None
 
     def get_runtime(self, device_id: str) -> DeviceRuntime:
         """Estado volátil do tablet, criado sob demanda."""
@@ -248,7 +253,12 @@ class ScreensaverManager:
         @callback
         def _disconnect() -> None:
             runtime.connections.pop(conn_id, None)
-            if self._stopped or runtime.connections or runtime.disconnect_timer:
+            if (
+                self._stopped
+                or runtime.connections
+                or runtime.disconnect_timer
+                or self.runtime.get(device_id) is not runtime  # tablet excluído
+            ):
                 return
             runtime.disconnect_timer = async_call_later(
                 self.hass, DISCONNECT_GRACE, _went_offline
@@ -257,7 +267,7 @@ class ScreensaverManager:
         @callback
         def _went_offline(_now: datetime) -> None:
             runtime.disconnect_timer = None
-            if runtime.connections:
+            if runtime.connections or self.runtime.get(device_id) is not runtime:
                 return
             runtime.connected = False
             runtime.last_payload = None
@@ -555,6 +565,12 @@ class ScreensaverManager:
                 runtime = self.runtime.pop(item_id, None)
                 if runtime:
                     self._teardown_watchers(runtime)
+                    self._cancel_timers(runtime)
+                    # Um navegador ainda aberto se reconecta e deixa de usar a
+                    # configuração do tablet excluído.
+                    for sender in list(runtime.connections.values()):
+                        sender({"type": "reload"})
+                    runtime.connections.clear()
                 self._remove_ha_device(item_id)
             for device_id in list(self.store.devices):
                 self._refresh_device(device_id)
@@ -569,8 +585,7 @@ class ScreensaverManager:
 
     def ha_device_id(self, device_id: str) -> str | None:
         """Id do dispositivo no registro do Home Assistant, se existir."""
-        registry = dr.async_get(self.hass)
-        entry = registry.async_get_device(identifiers={(DOMAIN, device_id)})
+        entry = find_ha_device(self.hass, device_id)
         return entry.id if entry else None
 
     def device_id_from_ha(self, ha_device_id: str) -> str | None:
@@ -592,7 +607,7 @@ class ScreensaverManager:
     @callback
     def _sync_ha_device(self, device_id: str) -> None:
         registry = dr.async_get(self.hass)
-        entry = registry.async_get_device(identifiers={(DOMAIN, device_id)})
+        entry = find_ha_device(self.hass, device_id)
         device = self.store.devices.get(device_id)
         if entry and device and entry.name != device["name"]:
             registry.async_update_device(entry.id, name=device["name"])
@@ -613,7 +628,7 @@ class ScreensaverManager:
     @callback
     def _remove_ha_device(self, device_id: str) -> None:
         registry = dr.async_get(self.hass)
-        entry = registry.async_get_device(identifiers={(DOMAIN, device_id)})
+        entry = find_ha_device(self.hass, device_id)
         if entry and device_id not in self._ha_removing:
             registry.async_remove_device(entry.id)
         async_dispatcher_send(self.hass, SIGNAL_DEVICE_REMOVED, device_id)

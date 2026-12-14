@@ -13,8 +13,26 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
-from homeassistant.helpers.service import async_extract_referenced_entity_ids
 import voluptuous as vol
+
+try:  # Home Assistant 2025.x em diante
+    from homeassistant.helpers.target import (
+        TargetSelection,
+        async_extract_referenced_entity_ids as _extract_target,
+    )
+except ImportError:  # versões antigas: a função ficava em helpers.service
+    from homeassistant.helpers.service import (
+        async_extract_referenced_entity_ids as _extract_call,
+    )
+
+    def _extract_referenced(hass: HomeAssistant, call: ServiceCall) -> Any:
+        return _extract_call(hass, call)
+
+else:
+
+    def _extract_referenced(hass: HomeAssistant, call: ServiceCall) -> Any:
+        return _extract_target(hass, TargetSelection(call.data))
+
 
 from .const import (
     ATTR_DURATION,
@@ -68,7 +86,7 @@ def resolve_devices(hass: HomeAssistant, call: ServiceCall) -> list[str]:
             device_id for device_id, device in store.devices.items() if device["registered"]
         ]
 
-    selected = async_extract_referenced_entity_ids(hass, call)
+    selected = _extract_referenced(hass, call)
     ha_device_ids = set(selected.referenced_devices)
     registry = er.async_get(hass)
     for entity_id in selected.referenced | selected.indirectly_referenced:

@@ -2836,7 +2836,12 @@ automation:
       :host {
         display: flex;
         flex-direction: column;
+        /* Desde o Home Assistant 2026 o contêiner do painel tem altura
+           automática e já desconta as áreas seguras (barra de status). */
         height: 100%;
+        height: calc(
+          100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)
+        );
         background: var(--ssv-bg);
       }
       header {
