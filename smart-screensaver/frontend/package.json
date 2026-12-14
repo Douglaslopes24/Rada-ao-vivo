@@ -1,0 +1,22 @@
+{
+  "name": "smart-screensaver-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Editor visual e runtime da integração Smart Screensaver para Home Assistant",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "vitest run",
+    "check-dist": "node build.mjs --check"
+  },
+  "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "lit": "^3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "happy-dom": "^21.0.0",
+    "vitest": "^5.1.0"
+  }
+}

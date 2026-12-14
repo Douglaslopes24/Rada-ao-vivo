@@ -1,0 +1,41 @@
+name: Smart Screensaver
+
+# Testes da integração do Home Assistant que fica na pasta smart-screensaver/.
+on:
+  push:
+    paths: ["smart-screensaver/**", ".github/workflows/smart-screensaver.yml"]
+  pull_request:
+    paths: ["smart-screensaver/**", ".github/workflows/smart-screensaver.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smart-screensaver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements_test.txt
+      - run: ruff check custom_components tests && ruff format --check custom_components tests
+      - run: pytest tests -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smart-screensaver/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run check-dist

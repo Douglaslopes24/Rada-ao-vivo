@@ -1,0 +1,34 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "active": {
+        "default": "mdi:monitor",
+        "state": { "on": "mdi:monitor-shimmer" }
+      }
+    },
+    "button": {
+      "activate": { "default": "mdi:monitor-shimmer" },
+      "deactivate": { "default": "mdi:gesture-tap" }
+    },
+    "number": {
+      "idle_timeout": { "default": "mdi:timer-sand" }
+    },
+    "select": {
+      "layout": { "default": "mdi:view-dashboard-variant" }
+    },
+    "switch": {
+      "enabled": {
+        "default": "mdi:sleep",
+        "state": { "off": "mdi:sleep-off" }
+      }
+    }
+  },
+  "services": {
+    "activate": { "service": "mdi:monitor-shimmer" },
+    "deactivate": { "service": "mdi:gesture-tap" },
+    "toggle": { "service": "mdi:swap-horizontal" },
+    "set_layout": { "service": "mdi:view-dashboard-variant" },
+    "show_message": { "service": "mdi:message-text" },
+    "reload_browser": { "service": "mdi:reload" }
+  }
+}

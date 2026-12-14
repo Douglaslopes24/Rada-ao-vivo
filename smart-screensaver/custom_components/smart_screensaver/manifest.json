@@ -1,0 +1,15 @@
+{
+  "domain": "smart_screensaver",
+  "name": "Smart Screensaver",
+  "after_dependencies": ["browser_mod"],
+  "codeowners": ["@douglaslopes24"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/douglaslopes24/smart-screensaver",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/douglaslopes24/smart-screensaver/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

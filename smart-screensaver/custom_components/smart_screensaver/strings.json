@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Smart Screensaver",
+        "description": "Installs the visual screensaver editor. When done, open the panel in the sidebar, register each tablet and design your screens.",
+        "data": {
+          "sidebar_title": "Sidebar title",
+          "show_in_sidebar": "Show the editor in the sidebar"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Smart Screensaver is already installed. Use the panel to add tablets."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Editor options",
+        "data": {
+          "sidebar_title": "Sidebar title",
+          "show_in_sidebar": "Show the editor in the sidebar"
+        },
+        "data_description": {
+          "show_in_sidebar": "Even when hidden, the editor stays available at /smart-screensaver."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active": {
+        "name": "Screensaver",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "idle": "Inactivity",
+              "touch": "Touch",
+              "schedule": "Schedule",
+              "entity": "Entity",
+              "command": "Command",
+              "preview": "Preview",
+              "offline": "Offline"
+            }
+          },
+          "active_since": {
+            "name": "Active since"
+          },
+          "layout_id": {
+            "name": "Screen"
+          },
+          "allowed": {
+            "name": "Allowed now"
+          },
+          "blocked": {
+            "name": "Blocked"
+          },
+          "schedule_mode": {
+            "name": "Schedule window"
+          }
+        }
+      },
+      "connected": {
+        "name": "Connected"
+      }
+    },
+    "button": {
+      "activate": {
+        "name": "Start screensaver"
+      },
+      "deactivate": {
+        "name": "Stop screensaver"
+      }
+    },
+    "number": {
+      "idle_timeout": {
+        "name": "Idle timeout"
+      }
+    },
+    "select": {
+      "layout": {
+        "name": "Screensaver screen"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Automatic screensaver"
+      }
+    }
+  },
+  "exceptions": {
+    "no_target": {
+      "message": "No Smart Screensaver tablet matches the given target."
+    },
+    "layout_not_found": {
+      "message": "Screen \"{layout}\" not found."
+    }
+  },
+  "services": {
+    "activate": {
+      "name": "Start screensaver",
+      "description": "Shows the screensaver now. Leave the target empty to send to every registered tablet.",
+      "fields": {
+        "layout": {
+          "name": "Screen",
+          "description": "Name or id of a screen to use for this activation only."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds until it closes by itself. Empty: until someone touches it."
+        }
+      }
+    },
+    "deactivate": {
+      "name": "Stop screensaver",
+      "description": "Returns to the dashboard and restarts the idle countdown. Leave the target empty to send to every registered tablet."
+    },
+    "toggle": {
+      "name": "Toggle screensaver",
+      "description": "Starts it on the dashboard; stops it if it is showing."
+    },
+    "set_layout": {
+      "name": "Set screen",
+      "description": "Permanently changes the screen used by the tablets.",
+      "fields": {
+        "layout": {
+          "name": "Screen",
+          "description": "Screen name or id."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Show message",
+      "description": "Shows a notice on the tablet, in the screensaver or on the dashboard.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Notice text."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Optional title."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds on screen."
+        }
+      }
+    },
+    "reload_browser": {
+      "name": "Reload browser",
+      "description": "Reloads the Home Assistant page on the tablet."
+    }
+  }
+}

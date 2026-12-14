@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Smart Screensaver",
+        "description": "Instala o editor visual de descanso de tela. Depois de concluir, abra o painel na barra lateral, registre cada tablet e monte as telas.",
+        "data": {
+          "sidebar_title": "Título na barra lateral",
+          "show_in_sidebar": "Mostrar o editor na barra lateral"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "O Smart Screensaver já está instalado. Use o painel para adicionar tablets."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do editor",
+        "data": {
+          "sidebar_title": "Título na barra lateral",
+          "show_in_sidebar": "Mostrar o editor na barra lateral"
+        },
+        "data_description": {
+          "show_in_sidebar": "Mesmo oculto, o editor continua em /smart-screensaver."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active": {
+        "name": "Descanso de tela",
+        "state_attributes": {
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "idle": "Inatividade",
+              "touch": "Toque",
+              "schedule": "Horário",
+              "entity": "Entidade",
+              "command": "Comando",
+              "preview": "Prévia",
+              "offline": "Desconectado"
+            }
+          },
+          "active_since": {
+            "name": "Ativo desde"
+          },
+          "layout_id": {
+            "name": "Tela"
+          },
+          "allowed": {
+            "name": "Permitido agora"
+          },
+          "blocked": {
+            "name": "Bloqueado"
+          },
+          "schedule_mode": {
+            "name": "Janela de horário"
+          }
+        }
+      },
+      "connected": {
+        "name": "Conectado"
+      }
+    },
+    "button": {
+      "activate": {
+        "name": "Ativar descanso"
+      },
+      "deactivate": {
+        "name": "Sair do descanso"
+      }
+    },
+    "number": {
+      "idle_timeout": {
+        "name": "Tempo de inatividade"
+      }
+    },
+    "select": {
+      "layout": {
+        "name": "Tela do descanso"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Descanso de tela automático"
+      }
+    }
+  },
+  "exceptions": {
+    "no_target": {
+      "message": "Nenhum tablet do Smart Screensaver corresponde ao alvo informado."
+    },
+    "layout_not_found": {
+      "message": "Tela \"{layout}\" não encontrada."
+    }
+  },
+  "services": {
+    "activate": {
+      "name": "Ativar descanso de tela",
+      "description": "Mostra o descanso de tela agora. Deixe o alvo vazio para enviar a todos os tablets registrados.",
+      "fields": {
+        "layout": {
+          "name": "Tela",
+          "description": "Nome ou id de uma tela para usar só nesta ativação."
+        },
+        "duration": {
+          "name": "Duração",
+          "description": "Segundos até sair sozinho. Vazio: até alguém tocar."
+        }
+      }
+    },
+    "deactivate": {
+      "name": "Sair do descanso de tela",
+      "description": "Volta ao painel e reinicia a contagem de inatividade. Deixe o alvo vazio para enviar a todos os tablets registrados."
+    },
+    "toggle": {
+      "name": "Alternar descanso de tela",
+      "description": "Ativa se estiver no painel; sai se estiver em descanso."
+    },
+    "set_layout": {
+      "name": "Definir tela",
+      "description": "Troca, de forma permanente, a tela usada pelos tablets.",
+      "fields": {
+        "layout": {
+          "name": "Tela",
+          "description": "Nome ou id da tela."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Mostrar mensagem",
+      "description": "Exibe um aviso no tablet, em descanso ou no painel.",
+      "fields": {
+        "message": {
+          "name": "Mensagem",
+          "description": "Texto do aviso."
+        },
+        "title": {
+          "name": "Título",
+          "description": "Título opcional."
+        },
+        "duration": {
+          "name": "Duração",
+          "description": "Segundos na tela."
+        }
+      }
+    },
+    "reload_browser": {
+      "name": "Recarregar navegador",
+      "description": "Recarrega a página do Home Assistant no tablet."
+    }
+  }
+}
