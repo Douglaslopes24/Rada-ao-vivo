@@ -167,7 +167,7 @@ Excluir a integração em **Dispositivos e serviços** apaga também as telas, o
 
 ```bash
 # integração
-pip install -r requirements_test.txt
+python script/install_test_deps.py   # inclui o frontend do Home Assistant
 pytest tests
 ruff check custom_components tests
 
