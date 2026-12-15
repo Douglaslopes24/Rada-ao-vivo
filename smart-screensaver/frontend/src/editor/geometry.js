@@ -1,6 +1,5 @@
 // Matemática de arrastar, redimensionar e alinhar (funções puras e testáveis).
 
-export const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 export const MIN_SIZE = 8;
 
 const roundTo = (value, step) => (step > 1 ? Math.round(value / step) * step : Math.round(value));
@@ -79,47 +78,99 @@ export function snapMove(box, others, canvas, { threshold = 6, grid = 0, snap = 
 
 /**
  * Redimensiona a partir de uma alça. `start` é a caixa no início do gesto,
- * dx/dy o deslocamento do ponteiro em coordenadas do layout.
+ * dx/dy o deslocamento do ponteiro em coordenadas do layout. A borda ou o
+ * canto oposto à alça fica parado.
  */
 export function resizeBox(start, handle, dx, dy, { keepRatio = false, min = MIN_SIZE } = {}) {
-  let { x, y, w, h } = start;
-  const ratio = start.w / start.h || 1;
+  let w = start.w;
+  let h = start.h;
   if (handle.includes("e")) w = start.w + dx;
+  if (handle.includes("w")) w = start.w - dx;
   if (handle.includes("s")) h = start.h + dy;
-  if (handle.includes("w")) {
-    w = start.w - dx;
-    x = start.x + dx;
-  }
-  if (handle.includes("n")) {
-    h = start.h - dy;
-    y = start.y + dy;
-  }
+  if (handle.includes("n")) h = start.h - dy;
+  const horizontal = handle === "e" || handle === "w";
+  const vertical = handle === "n" || handle === "s";
   if (keepRatio) {
-    const horizontal = handle === "e" || handle === "w";
-    const vertical = handle === "n" || handle === "s";
-    if (horizontal) h = w / ratio;
-    else if (vertical) w = h * ratio;
-    else if (Math.abs(w / start.w) > Math.abs(h / start.h)) h = w / ratio;
-    else w = h * ratio;
-    if (handle.includes("w")) x = start.x + start.w - w;
-    if (handle.includes("n")) y = start.y + start.h - h;
-    if (horizontal) y = start.y + (start.h - h) / 2;
-    if (vertical) x = start.x + (start.w - w) / 2;
+    const sw = start.w || 1;
+    const sh = start.h || 1;
+    let factor;
+    if (horizontal) factor = w / sw;
+    else if (vertical) factor = h / sh;
+    else factor = Math.max(w / sw, h / sh);
+    // O tamanho mínimo limita o fator, para a proporção não se perder.
+    factor = Math.max(factor, min / sw, min / sh);
+    w = sw * factor;
+    h = sh * factor;
+  } else {
+    w = Math.max(min, w);
+    h = Math.max(min, h);
   }
-  if (w < min) {
-    if (handle.includes("w")) x -= min - w;
-    w = min;
-  }
-  if (h < min) {
-    if (handle.includes("n")) y -= min - h;
-    h = min;
-  }
+  let x = start.x;
+  let y = start.y;
+  if (handle.includes("w")) x = start.x + start.w - w;
+  if (handle.includes("n")) y = start.y + start.h - h;
+  if (keepRatio && horizontal) y = start.y + (start.h - h) / 2;
+  if (keepRatio && vertical) x = start.x + (start.w - w) / 2;
   return { x, y, w, h };
+}
+
+/**
+ * Como resizeBox, para um elemento girado: o deslocamento do ponteiro é
+ * levado para o sistema do elemento e o canto oposto continua parado na tela.
+ */
+export function resizeRotated(start, rotation, handle, dx, dy, options) {
+  if (!rotation) return resizeBox(start, handle, dx, dy, options);
+  const rad = (rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const local = resizeBox(start, handle, dx * cos + dy * sin, -dx * sin + dy * cos, options);
+  const shiftX = local.x + local.w / 2 - (start.x + start.w / 2);
+  const shiftY = local.y + local.h / 2 - (start.y + start.h / 2);
+  const cx = start.x + start.w / 2 + shiftX * cos - shiftY * sin;
+  const cy = start.y + start.h / 2 + shiftX * sin + shiftY * cos;
+  return { x: cx - local.w / 2, y: cy - local.h / 2, w: local.w, h: local.h };
+}
+
+/** O ponto (em coordenadas do layout) está dentro do elemento, considerando a rotação? */
+export function containsPoint(el, point) {
+  let { x, y } = point;
+  if (el.rotation) {
+    const rad = (-el.rotation * Math.PI) / 180;
+    const cx = el.x + el.w / 2;
+    const cy = el.y + el.h / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+    x = cx + dx * Math.cos(rad) - dy * Math.sin(rad);
+    y = cy + dx * Math.sin(rad) + dy * Math.cos(rad);
+  }
+  return x >= el.x && x <= el.x + el.w && y >= el.y && y <= el.y + el.h;
+}
+
+// Mesmo limite do campo "Tamanho" do inspetor.
+export const MAX_FONT_SIZE = 2000;
+
+// Tamanho de fonte usado pelo renderizador quando o estilo não define um.
+const DEFAULT_FONT_SIZE = { weather: 64 };
+
+/**
+ * Estilo de um elemento de texto escalado junto com a caixa (alças de canto):
+ * fonte, espaçamentos, bordas e cantos acompanham o fator.
+ */
+export function scaleTextStyle(type, style = {}, factor) {
+  const out = { ...style };
+  const base = Number(style.font_size) || DEFAULT_FONT_SIZE[type] || 32;
+  out.font_size = Math.min(MAX_FONT_SIZE, Math.max(6, Math.round(base * factor)));
+  for (const key of ["padding", "radius", "border_width"]) {
+    const value = Number(style[key]);
+    if (value) out[key] = Math.max(key === "border_width" ? 1 : 0, Math.round(value * factor));
+  }
+  const spacing = Number(style.letter_spacing);
+  if (spacing) out.letter_spacing = Math.round(spacing * factor * 10) / 10;
+  return out;
 }
 
 /** Ajusta as bordas que estão sendo arrastadas às guias/grade. */
 export function snapResize(box, handle, others, canvas, { threshold = 6, grid = 0, snap = true } = {}) {
-  let { x, y, w, h } = box;
   const guides = [];
   const targets = snap ? snapTargets(others, canvas) : { x: [], y: [] };
   const fix = (value, axisTargets, axis) => {
@@ -132,25 +183,28 @@ export function snapResize(box, handle, others, canvas, { threshold = 6, grid = 
     }
     return grid ? roundTo(value, grid) : value;
   };
-  if (handle.includes("e")) w = fix(x + w, targets.x, "x") - x;
-  if (handle.includes("w")) {
-    const left = fix(x, targets.x, "x");
-    w += x - left;
-    x = left;
+  let left = box.x;
+  let top = box.y;
+  let right = box.x + box.w;
+  let bottom = box.y + box.h;
+  if (handle.includes("e")) right = fix(right, targets.x, "x");
+  if (handle.includes("w")) left = fix(left, targets.x, "x");
+  if (handle.includes("s")) bottom = fix(bottom, targets.y, "y");
+  if (handle.includes("n")) top = fix(top, targets.y, "y");
+  left = Math.round(left);
+  top = Math.round(top);
+  right = Math.round(right);
+  bottom = Math.round(bottom);
+  // Abaixo do mínimo, quem cede é a borda arrastada; a oposta fica parada.
+  if (right - left < MIN_SIZE) {
+    if (handle.includes("w")) left = right - MIN_SIZE;
+    else right = left + MIN_SIZE;
   }
-  if (handle.includes("s")) h = fix(y + h, targets.y, "y") - y;
-  if (handle.includes("n")) {
-    const top = fix(y, targets.y, "y");
-    h += y - top;
-    y = top;
+  if (bottom - top < MIN_SIZE) {
+    if (handle.includes("n")) top = bottom - MIN_SIZE;
+    else bottom = top + MIN_SIZE;
   }
-  return {
-    x: Math.round(x),
-    y: Math.round(y),
-    w: Math.max(MIN_SIZE, Math.round(w)),
-    h: Math.max(MIN_SIZE, Math.round(h)),
-    guides,
-  };
+  return { x: left, y: top, w: right - left, h: bottom - top, guides };
 }
 
 /** Alinha a caixa ao palco. */

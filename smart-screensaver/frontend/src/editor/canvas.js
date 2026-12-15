@@ -3,7 +3,13 @@ import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../shared/util.js";
 import "../renderer/stage.js";
-import { HANDLES, resizeBox, snapMove, snapResize } from "./geometry.js";
+import { CATALOG } from "./catalog.js";
+import { containsPoint, resizeRotated, scaleTextStyle, snapMove, snapResize } from "./geometry.js";
+
+// Laterais primeiro: os cantos ficam por cima quando as alças se encostam.
+const HANDLES = ["n", "e", "s", "w", "nw", "ne", "se", "sw"];
+// Abaixo deste tamanho na tela (px) só os cantos aparecem.
+const MIN_SIDE_HANDLES = 40;
 
 export const DRAG_TYPE = "application/x-ssv-element";
 
@@ -94,6 +100,46 @@ class SsvEditorCanvas extends LitElement {
       border-radius: 3px;
       box-sizing: border-box;
       z-index: 2;
+      touch-action: none;
+    }
+    /* Área de toque maior que a alça, voltada para fora da caixa, para as
+       alças de um elemento pequeno não disputarem o mesmo ponto. */
+    .handle::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+    }
+    .handle.nw::after {
+      inset: -12px -2px -2px -12px;
+    }
+    .handle.ne::after {
+      inset: -12px -12px -2px -2px;
+    }
+    .handle.se::after {
+      inset: -2px -12px -12px -2px;
+    }
+    .handle.sw::after {
+      inset: -2px -2px -12px -12px;
+    }
+    .handle.n::after {
+      inset: -12px -6px -2px -6px;
+    }
+    .handle.s::after {
+      inset: -2px -6px -12px -6px;
+    }
+    .handle.e::after {
+      inset: -6px -12px -6px -2px;
+    }
+    .handle.w::after {
+      inset: -6px -2px -6px -12px;
+    }
+    @media (pointer: coarse) {
+      .handle {
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+      }
     }
     .handle.nw,
     .handle.se {
@@ -201,10 +247,7 @@ class SsvEditorCanvas extends LitElement {
   _elementAt(point) {
     const elements = this.layout?.elements || [];
     for (let i = elements.length - 1; i >= 0; i--) {
-      const el = elements[i];
-      if (point.x >= el.x && point.x <= el.x + el.w && point.y >= el.y && point.y <= el.y + el.h) {
-        return el;
-      }
+      if (containsPoint(elements[i], point)) return elements[i];
     }
     return null;
   }
@@ -235,13 +278,18 @@ class SsvEditorCanvas extends LitElement {
       id: target.id,
       handle: handle || null,
       start: { x: target.x, y: target.y, w: target.w, h: target.h },
+      rotation: Number(target.rotation) || 0,
+      type: target.type,
+      style: target.style || {},
+      // Canto de um elemento de texto: escala tudo junto, fonte inclusive.
+      scaleText: Boolean(handle && handle.length === 2 && CATALOG[target.type]?.text),
       origin: point,
       moved: false,
     };
   }
 
   _contains(el, point) {
-    return point.x >= el.x && point.x <= el.x + el.w && point.y >= el.y && point.y <= el.y + el.h;
+    return containsPoint(el, point);
   }
 
   _onPointerMove(event) {
@@ -265,12 +313,23 @@ class SsvEditorCanvas extends LitElement {
       snap: this.snap && !event.altKey,
     };
     let box;
+    let style;
     if (drag.handle) {
-      const resized = resizeBox(drag.start, drag.handle, dx, dy, { keepRatio: event.shiftKey });
-      box = event.shiftKey ? { ...resized, guides: [] } : snapResize(resized, drag.handle, others, canvas, options);
-      if (event.shiftKey) {
-        box = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h), guides: [] };
+      const keepRatio = drag.scaleText || event.shiftKey;
+      const resized = resizeRotated(drag.start, drag.rotation, drag.handle, dx, dy, { keepRatio });
+      if (keepRatio || drag.rotation) {
+        // Proporção travada ou elemento girado: sem guias, que puxariam só uma borda.
+        box = {
+          x: Math.round(resized.x),
+          y: Math.round(resized.y),
+          w: Math.round(resized.w),
+          h: Math.round(resized.h),
+          guides: [],
+        };
+      } else {
+        box = snapResize(resized, drag.handle, others, canvas, options);
       }
+      if (drag.scaleText) style = scaleTextStyle(drag.type, drag.style, resized.w / drag.start.w);
     } else {
       let x = drag.start.x + dx;
       let y = drag.start.y + dy;
@@ -284,7 +343,8 @@ class SsvEditorCanvas extends LitElement {
     }
     this._guides = box.guides;
     const { guides: _g, ...geometry } = box;
-    this._emit("ssv-element-change", { id: drag.id, changes: geometry, commit: false });
+    const changes = style ? { ...geometry, style } : geometry;
+    this._emit("ssv-element-change", { id: drag.id, changes, commit: false });
   }
 
   _onPointerUp() {
@@ -326,13 +386,20 @@ class SsvEditorCanvas extends LitElement {
     >
       ${selected && !el.locked
         ? HANDLES.map((handle) => {
+            // Num elemento pequeno as alças laterais encostariam nos cantos.
+            if ((handle === "n" || handle === "s") && el.w * s < MIN_SIDE_HANDLES) return nothing;
+            if ((handle === "e" || handle === "w") && el.h * s < MIN_SIDE_HANDLES) return nothing;
             const left = handle.includes("w") ? 0 : handle.includes("e") ? 100 : 50;
             const top = handle.includes("n") ? 0 : handle.includes("s") ? 100 : 50;
             return html`<div class="handle ${handle}" data-handle=${handle} style="left:${left}%;top:${top}%"></div>`;
           })
         : nothing}
       ${selected && this._drag?.moved
-        ? html`<div class="size">${Math.round(el.x)}, ${Math.round(el.y)} · ${Math.round(el.w)}×${Math.round(el.h)}</div>`
+        ? html`<div class="size">
+            ${Math.round(el.x)}, ${Math.round(el.y)} · ${Math.round(el.w)}×${Math.round(el.h)}${this._drag.scaleText
+              ? ` · ${el.style?.font_size}px`
+              : ""}
+          </div>`
         : nothing}
     </div>`;
   }

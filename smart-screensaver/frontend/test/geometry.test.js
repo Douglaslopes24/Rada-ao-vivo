@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { alignBox, resizeBox, rescaleElements, snapMove, snapResize } from "../src/editor/geometry.js";
+import {
+  alignBox,
+  containsPoint,
+  resizeBox,
+  resizeRotated,
+  rescaleElements,
+  scaleTextStyle,
+  snapMove,
+  snapResize,
+} from "../src/editor/geometry.js";
 import { History } from "../src/editor/history.js";
 import { computeFit } from "../src/renderer/stage.js";
 
@@ -17,6 +26,60 @@ describe("geometria do editor", () => {
     const box = resizeBox({ x: 0, y: 0, w: 200, h: 100 }, "se", 200, 0, { keepRatio: true });
     expect(box.w / box.h).toBeCloseTo(2);
     expect(box.w).toBe(400);
+  });
+
+  it("o tamanho mínimo não desfaz a proporção", () => {
+    const box = resizeBox({ x: 0, y: 0, w: 200, h: 50 }, "se", -500, -500, { keepRatio: true });
+    expect(box.w / box.h).toBeCloseTo(4);
+    expect(box.h).toBe(8);
+    // o canto oposto (superior esquerdo) fica parado
+    expect([box.x, box.y]).toEqual([0, 0]);
+    const nw = resizeBox({ x: 100, y: 100, w: 200, h: 100 }, "nw", -100, 0, { keepRatio: true });
+    expect(nw.x + nw.w).toBe(300);
+    expect(nw.y + nw.h).toBe(200);
+  });
+
+  it("no mínimo, a borda oposta à alça fica parada mesmo com grade", () => {
+    const start = { x: 100, y: 100, w: 200, h: 100 };
+    const box = snapResize(resizeBox(start, "w", 400, 0), "w", [], canvas, { grid: 10, snap: false });
+    expect(box.x + box.w).toBe(300);
+    expect(box.w).toBe(10); // 8 arredondado para a grade
+    const top = snapResize(resizeBox(start, "n", 0, 400), "n", [], canvas, { grid: 10, snap: false });
+    expect(top.y + top.h).toBe(200);
+  });
+
+  it("redimensiona elementos girados pelo eixo do próprio elemento", () => {
+    const start = { x: 100, y: 100, w: 200, h: 100 };
+    expect(resizeRotated(start, 0, "se", 30, 10)).toEqual(resizeBox(start, "se", 30, 10));
+    // Girado 90°: a alça "e" fica embaixo; puxar para baixo aumenta a largura.
+    const box = resizeRotated(start, 90, "e", 0, 50);
+    expect(box.w).toBeCloseTo(250);
+    expect(box.h).toBeCloseTo(100);
+    // A borda oposta (esquerda do elemento, em cima na tela) não se mexe:
+    // o centro anda metade do arrasto, na direção do arrasto.
+    expect(box.x + box.w / 2).toBeCloseTo(200);
+    expect(box.y + box.h / 2).toBeCloseTo(175);
+  });
+
+  it("acerta o clique em elementos girados", () => {
+    const el = { x: 100, y: 100, w: 200, h: 20, rotation: 90 };
+    // Girado, o elemento ocupa uma faixa vertical em torno de x = 200.
+    expect(containsPoint(el, { x: 200, y: 30 })).toBe(true);
+    expect(containsPoint(el, { x: 110, y: 110 })).toBe(false);
+    expect(containsPoint({ ...el, rotation: 0 }, { x: 110, y: 110 })).toBe(true);
+  });
+
+  it("escala a fonte e os espaçamentos junto com a caixa", () => {
+    const style = { font_size: 150, padding: 10, radius: 16, border_width: 1, letter_spacing: 2, color: "#fff" };
+    const bigger = scaleTextStyle("clock", style, 1.5);
+    expect(bigger).toMatchObject({ font_size: 225, padding: 15, radius: 24, border_width: 2, letter_spacing: 3, color: "#fff" });
+    const tiny = scaleTextStyle("text", style, 0.01);
+    expect(tiny.font_size).toBe(6);
+    expect(scaleTextStyle("text", style, 100).font_size).toBe(2000);
+    expect(tiny.border_width).toBe(1);
+    // Sem tamanho definido, parte do padrão do renderizador.
+    expect(scaleTextStyle("weather", {}, 2).font_size).toBe(128);
+    expect(scaleTextStyle("text", {}, 2).font_size).toBe(64);
   });
 
   it("encaixa nas bordas e no centro da tela", () => {

@@ -39,6 +39,13 @@ Copie a pasta `custom_components/smart_screensaver` para `config/custom_componen
 
 ![Configuração de um tablet](docs/tablets.jpg)
 
+No editor de telas:
+
+- **Cantos** de relógio, texto, clima, entidade, "tocando agora" e agenda aumentam ou diminuem o elemento inteiro, com a fonte junto.
+- **Laterais** mudam só a largura ou a altura da caixa (o texto se reorganiza).
+- Nos outros elementos (fotos, câmera, imagem, forma, página web), **Shift** mantém a proporção ao puxar um canto.
+- **Alt** ignora as guias e a grade; as setas movem o elemento selecionado.
+
 Cada tablet registrado vira um **dispositivo** no Home Assistant com:
 
 | Entidade | Para quê |

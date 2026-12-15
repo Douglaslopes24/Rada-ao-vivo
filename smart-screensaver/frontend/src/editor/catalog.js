@@ -323,7 +323,7 @@ export const CATALOG = {
 
 export const TEXT_FIELDS = [
   { key: "style.font_family", label: "Fonte", type: "font" },
-  { key: "style.font_size", label: "Tamanho", type: "number", min: 6, max: 800 },
+  { key: "style.font_size", label: "Tamanho", type: "number", min: 6, max: 2000 },
   {
     key: "style.font_weight",
     label: "Peso",

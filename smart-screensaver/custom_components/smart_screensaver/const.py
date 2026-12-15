@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "smart_screensaver"
 NAME: Final = "Smart Screensaver"
-VERSION: Final = "1.0.1"
+VERSION: Final = "1.0.2"
 
 # Armazenamento próprio (config/.storage/smart_screensaver.data)
 STORAGE_KEY: Final = f"{DOMAIN}.data"

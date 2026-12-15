@@ -80,10 +80,20 @@ export function renderField(field, value, onChange, ctx) {
           @input=${(e) => {
             if (e.target.value === "") return;
             const n = Number(e.target.value);
-            if (!Number.isNaN(n)) set(n, false);
+            // Valores intermediários da digitação ("1" a caminho de "120")
+            // abaixo do mínimo não são aplicados ao vivo.
+            if (Number.isNaN(n) || (field.min !== undefined && n < field.min)) return;
+            set(n, false);
           }}
           @change=${(e) => {
-            if (e.target.value === "") return set(undefined);
+            if (e.target.value === "") {
+              // Campos obrigatórios (posição e tamanho) voltam ao valor atual.
+              if (field.required) {
+                e.target.value = value ?? "";
+                return undefined;
+              }
+              return set(undefined);
+            }
             let n = Number(e.target.value);
             if (Number.isNaN(n)) return;
             if (field.min !== undefined) n = Math.max(field.min, n);

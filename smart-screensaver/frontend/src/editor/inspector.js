@@ -16,10 +16,10 @@ import { renderFields } from "./fields.js";
 import { editorStyles } from "./styles.js";
 
 const POSITION_FIELDS = [
-  { key: "x", label: "X", type: "number" },
-  { key: "y", label: "Y", type: "number" },
-  { key: "w", label: "Largura", type: "number", min: 8 },
-  { key: "h", label: "Altura", type: "number", min: 8 },
+  { key: "x", label: "X", type: "number", required: true },
+  { key: "y", label: "Y", type: "number", required: true },
+  { key: "w", label: "Largura", type: "number", min: 8, required: true },
+  { key: "h", label: "Altura", type: "number", min: 8, required: true },
   { key: "rotation", label: "Rotação (°)", type: "number", min: -360, max: 360 },
   { key: "opacity", label: "Opacidade", type: "number", min: 0, max: 1, step: 0.05 },
 ];
