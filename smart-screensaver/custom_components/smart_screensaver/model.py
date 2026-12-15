@@ -393,9 +393,9 @@ def default_layout(
             "type": "clock",
             "name": "Relógio",
             "x": 80,
-            "y": 470,
+            "y": 440,
             "w": 640,
-            "h": 200,
+            "h": 210,
             "style": {
                 "color": "#ffffff",
                 "font_family": "system-ui",
@@ -403,6 +403,7 @@ def default_layout(
                 "font_weight": 200,
                 "text_align": "left",
                 "shadow": True,
+                "auto_fit": True,
             },
             "props": {"format": "24h", "show_seconds": False, "style": "digital"},
         },
@@ -412,8 +413,8 @@ def default_layout(
             "name": "Data",
             "x": 88,
             "y": 660,
-            "w": 700,
-            "h": 60,
+            "w": 560,
+            "h": 48,
             "style": {
                 "color": "#ffffffcc",
                 "font_family": "system-ui",
@@ -421,6 +422,7 @@ def default_layout(
                 "font_weight": 400,
                 "text_align": "left",
                 "shadow": True,
+                "auto_fit": True,
             },
             "props": {"style": "date", "date_format": "long"},
         },
@@ -442,8 +444,14 @@ def default_layout(
                     "font_weight": 300,
                     "text_align": "right",
                     "shadow": True,
+                    "auto_fit": True,
                 },
-                "props": {"entity": weather_entity, "show_forecast": True, "days": 3},
+                "props": {
+                    "entity": weather_entity,
+                    "icon_style": "animated",
+                    "show_forecast": True,
+                    "days": 3,
+                },
             }
         )
     return LAYOUT_SCHEMA(

@@ -4,7 +4,7 @@ Descanso de tela totalmente personalizável para tablets de parede, com **editor
 
 ![Editor visual](docs/editor.jpg)
 
-- **Editor visual de arrastar e soltar**: relógio, clima, câmeras, fotos, imagens, textos com templates, entidades, "tocando agora", agenda, formas e páginas web. Mova, redimensione, alinhe, trave, desfaça/refaça e veja a prévia ao vivo com os dados reais da casa.
+- **Editor visual de arrastar e soltar**: relógio, clima, câmeras, fotos, imagens, textos com templates, sensores, "tocando agora", agenda, formas e páginas web. Mova, redimensione, alinhe, trave, desfaça/refaça e veja a prévia ao vivo com os dados reais da casa.
 - **Vários tablets**, cada um com sua tela, horários, regras e comportamento.
 - **Ativação** por inatividade, movimento/presença (qualquer entidade), gesto de toque no painel, horário e comandos do Home Assistant (serviços, botões, automações).
 - **Retorno instantâneo**: o descanso é uma camada sobre o painel, que continua carregado. O toque que encerra o descanso não é repassado ao painel, então nada é ligado por engano.
@@ -12,7 +12,7 @@ Descanso de tela totalmente personalizável para tablets de parede, com **editor
 - **Armazenamento próprio** (`.storage/smart_screensaver.data` e `smart_screensaver/media/`), sem tocar no núcleo do Home Assistant nem nas configurações do Lovelace.
 - **Browser Mod opcional**: se estiver instalado, o ID do navegador é reaproveitado e as entidades de tela dele aparecem como sugestão. Sem ele, tudo funciona do mesmo jeito.
 
-Testado no Home Assistant 2026.2. Versão mínima declarada: 2024.12.
+Testado no Home Assistant 2026.2 e 2026.12. Versão mínima declarada: 2024.12.
 
 ## Instalação
 
@@ -41,10 +41,20 @@ Copie a pasta `custom_components/smart_screensaver` para `config/custom_componen
 
 No editor de telas:
 
-- **Cantos** de relógio, texto, clima, entidade, "tocando agora" e agenda aumentam ou diminuem o elemento inteiro, com a fonte junto.
-- **Laterais** mudam só a largura ou a altura da caixa (o texto se reorganiza).
+- Relógio, clima e sensores novos vêm com **Ajustar ao tamanho da caixa** ligado (seção Texto): o conteúdo, ícones incluídos, cresce e diminui junto com a caixa, por qualquer alça. Desligue para controlar o tamanho pela fonte. Nos elementos criados antes da versão 1.0.3, ligue a opção para ter esse comportamento (eles mantêm o visual até lá). No texto livre a opção começa desligada.
+- **Cantos** de relógio, texto, clima, sensor, "tocando agora" e agenda aumentam ou diminuem o elemento inteiro, mantendo a proporção.
+- **Laterais** mudam só a largura ou a altura da caixa.
 - Nos outros elementos (fotos, câmera, imagem, forma, página web), **Shift** mantém a proporção ao puxar um canto.
 - **Alt** ignora as guias e a grade; as setas movem o elemento selecionado.
+
+Estilos disponíveis:
+
+| Elemento | Opções |
+| --- | --- |
+| Relógio | Digital, flip (cartões), LED de 7 segmentos, por extenso ("três e quinze"), anéis, analógico (clássico, minimalista, números, algarismos romanos, pontos) e somente data. 24 h, 12 h com ou sem AM/PM, zero à esquerda, dois-pontos piscando, data acima ou abaixo e 11 formatos de data. |
+| Clima | Ícones ilustrados e animados (sol girando, chuva caindo, raios), ilustrados parados, linhas coloridas ou na cor do texto. Ícone ao lado ou em cima, máxima e mínima de hoje, sensação térmica, umidade, vento com direção, chance de chuva, pressão, índice UV e visibilidade, previsão diária, por hora ou dia e noite. |
+| Sensor / entidade | Em linha, em coluna, só o ícone, medidor ou barra. Qualquer ícone do Material Design Icons (`mdi:...`), com um seletor de cerca de 160 sugestões e busca em português; vazio usa o ícone do Home Assistant, que muda com o estado (porta aberta ou fechada). Cor quando ligado/aberto/em casa e cores acima ou abaixo de um valor. |
+| Câmera | Imagem atualizada, MJPEG ou ao vivo (HLS/WebRTC pelo player do Home Assistant; se ele não mostrar imagem em alguns segundos, cai para MJPEG sozinho). |
 
 Cada tablet registrado vira um **dispositivo** no Home Assistant com:
 
@@ -162,7 +172,7 @@ frontend/              código-fonte do editor e do runtime (Lit)
 tests/                 testes da integração (pytest)
 ```
 
-- O **runtime** é um módulo JavaScript que a integração injeta em todas as páginas do Home Assistant (`add_extra_js_url`). Ele identifica o navegador, conversa com a integração pelo WebSocket do próprio Home Assistant e desenha o descanso numa camada por cima do painel.
+- O **runtime** é um módulo JavaScript que a integração injeta em todas as páginas do Home Assistant (`add_extra_js_url`). Ele identifica o navegador, conversa com a integração pelo WebSocket do próprio Home Assistant e desenha o descanso numa camada por cima do painel, montada dentro do elemento principal do Home Assistant para que componentes dele (câmera ao vivo, ícones) funcionem também no tablet.
 - O **editor** é um painel próprio (`panel_custom`), só para administradores, que usa o mesmo renderizador do tablet: o que você vê no editor é o que aparece no tablet.
 - **Segurança**: todos os comandos de edição exigem administrador; dados vindos do editor são validados (tamanho, profundidade, tipos); arquivos enviados são verificados pelo conteúdo (não pela extensão), SVG/HTML são recusados, e a mídia só é entregue com login ou caminho assinado, com `nosniff` e `sandbox`.
 

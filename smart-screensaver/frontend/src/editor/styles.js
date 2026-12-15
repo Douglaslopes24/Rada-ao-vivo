@@ -195,6 +195,23 @@ export const editorStyles = css`
   .segmented button.on {
     background: color-mix(in srgb, var(--ssv-accent) 25%, transparent);
   }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chips button {
+    border: 1px solid var(--ssv-border);
+    border-radius: 999px;
+    background: transparent;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .chips button.on {
+    border-color: var(--ssv-accent);
+    background: color-mix(in srgb, var(--ssv-accent) 25%, transparent);
+  }
   details.section {
     border-top: 1px solid var(--ssv-border);
     padding: 10px 0 4px;

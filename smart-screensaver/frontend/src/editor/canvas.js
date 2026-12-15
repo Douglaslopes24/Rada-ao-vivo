@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { define } from "../shared/util.js";
 import "../renderer/stage.js";
+import { autoFit } from "../shared/fit.js";
 import { CATALOG } from "./catalog.js";
 import { containsPoint, resizeRotated, scaleTextStyle, snapMove, snapResize } from "./geometry.js";
 
@@ -396,7 +397,7 @@ class SsvEditorCanvas extends LitElement {
         : nothing}
       ${selected && this._drag?.moved
         ? html`<div class="size">
-            ${Math.round(el.x)}, ${Math.round(el.y)} · ${Math.round(el.w)}×${Math.round(el.h)}${this._drag.scaleText
+            ${Math.round(el.x)}, ${Math.round(el.y)} · ${Math.round(el.w)}×${Math.round(el.h)}${this._drag.scaleText && !autoFit(el)
               ? ` · ${el.style?.font_size}px`
               : ""}
           </div>`

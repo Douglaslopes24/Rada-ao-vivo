@@ -5,6 +5,21 @@ import { t } from "../../shared/i18n.js";
 import { define } from "../../shared/util.js";
 import { SsvElement } from "../element-base.js";
 
+// Tempo para o player do HA mostrar algo antes de cairmos para MJPEG.
+const STREAM_TIMEOUT = 12000;
+
+// Procura, atravessando shadow roots, um vídeo ou imagem que já tenha conteúdo.
+function hasMedia(node, depth = 0) {
+  const root = node.shadowRoot;
+  if (!root || depth > 6) return false;
+  for (const el of root.querySelectorAll("*")) {
+    if (el.tagName === "VIDEO" && el.readyState >= 2) return true;
+    if (el.tagName === "IMG" && el.naturalWidth > 0) return true;
+    if (el.shadowRoot && hasMedia(el, depth + 1)) return true;
+  }
+  return false;
+}
+
 class SsvCamera extends SsvElement {
   static properties = {
     ...SsvElement.properties,
@@ -59,11 +74,15 @@ class SsvCamera extends SsvElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._timer);
+    clearTimeout(this._watchdog);
     this._timer = undefined;
   }
 
   updated(changed) {
-    if (changed.has("config")) this._restart();
+    if (changed.has("config")) {
+      this._streamFailed = false;
+      this._restart();
+    }
     else if (changed.has("hass") && (!this._src || this._failed) && !this._hls) this._restart();
   }
 
@@ -73,6 +92,7 @@ class SsvCamera extends SsvElement {
 
   _restart() {
     clearInterval(this._timer);
+    clearTimeout(this._watchdog);
     this._timer = undefined;
     this._failed = false;
     const stateObj = this.hass?.states?.[this.props.entity];
@@ -90,14 +110,29 @@ class SsvCamera extends SsvElement {
       this._src = `/api/camera_proxy_stream/${stateObj.entity_id}?token=${token}`;
       return;
     }
-    if (mode === "live") return;
+    if (mode === "live") {
+      this._watchStream();
+      return;
+    }
     this._refreshSnapshot();
     const seconds = Math.max(1, Number(this.props.refresh) || 5);
     this._timer = setInterval(() => this._refreshSnapshot(), seconds * 1000);
   }
 
   _canStream() {
-    return Boolean(customElements.get("ha-camera-stream"));
+    return !this._streamFailed && Boolean(customElements.get("ha-camera-stream"));
+  }
+
+  // O player do HA depende de detalhes internos do frontend, que mudam entre
+  // versões. Se ele não mostrar imagem a tempo, usa o MJPEG (ou HLS nativo).
+  _watchStream() {
+    this._watchdog = setTimeout(() => {
+      const player = this.renderRoot.querySelector("ha-camera-stream");
+      if (!player || hasMedia(player)) return;
+      this._streamFailed = true;
+      this._restart();
+      this.requestUpdate();
+    }, STREAM_TIMEOUT);
   }
 
   _canHls() {

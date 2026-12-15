@@ -1,6 +1,6 @@
 {
   "name": "smart-screensaver-frontend",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Editor visual e runtime da integração Smart Screensaver para Home Assistant",
   "type": "module",

@@ -23,6 +23,10 @@ class SsvText extends SsvElement {
         overflow-wrap: anywhere;
         width: 100%;
       }
+      :host([fit]) .text {
+        white-space: pre;
+        overflow-wrap: normal;
+      }
       .marquee {
         white-space: nowrap;
         display: inline-block;
@@ -109,7 +113,7 @@ class SsvText extends SsvElement {
       const speed = Math.max(4, Number(this.props.scroll_seconds) || 20);
       return html`<div class="marquee" style="--ssv-marquee:${speed}s">${value}</div>`;
     }
-    return html`<div class="text">${value}</div>`;
+    return html`<div class="fit text">${value}</div>`;
   }
 }
 

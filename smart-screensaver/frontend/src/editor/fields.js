@@ -5,6 +5,7 @@ import { FONTS } from "../shared/fonts.js";
 import { entitiesByDomain, entityName } from "../shared/hass.js";
 import { t } from "../shared/i18n.js";
 import { getPath } from "../shared/util.js";
+import "./icon-picker.js";
 import "./media-picker.js";
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -55,7 +56,15 @@ export function renderFields(fields, target, onChange, ctx) {
   const get = (path) => getPath(target, path);
   return fields
     .filter((field) => !field.when || field.when(get))
-    .map((field) => renderField(field, get(field.key), onChange, ctx));
+    .map((field) => {
+      // `get` calcula o valor efetivo (ex.: opções antigas); `default` vale
+      // enquanto o campo não foi preenchido.
+      let value = field.get ? field.get(get) : get(field.key);
+      if (value === undefined && field.default !== undefined) {
+        value = typeof field.default === "function" ? field.default(get) : field.default;
+      }
+      return renderField(field, value, onChange, ctx);
+    });
 }
 
 export function renderField(field, value, onChange, ctx) {
@@ -67,7 +76,7 @@ export function renderField(field, value, onChange, ctx) {
       return html`<label class="switch">
         <span>${t(field.label)}</span>
         <input type="checkbox" .checked=${live(Boolean(value))} @change=${(e) => set(e.target.checked)} />
-      </label>`;
+      </label>${field.help ? html`<span class="help" style="display:block;margin:-4px 0 10px">${t(field.help)}</span>` : nothing}`;
     case "number":
       return html`<label class="field">
         ${label}
@@ -77,6 +86,7 @@ export function renderField(field, value, onChange, ctx) {
           min=${field.min ?? ""}
           max=${field.max ?? ""}
           step=${field.step ?? 1}
+          placeholder=${field.placeholder || ""}
           @input=${(e) => {
             if (e.target.value === "") return;
             const n = Number(e.target.value);
@@ -310,6 +320,34 @@ export function renderField(field, value, onChange, ctx) {
                 : e.detail.value,
             )}
         ></ssv-media-field>
+        ${help}
+      </div>`;
+    case "chips": {
+      const list = Array.isArray(value) ? value : [];
+      return html`<div class="field" style="margin-bottom:10px;display:flex;flex-direction:column;gap:4px">
+        ${label}
+        <div class="chips">
+          ${field.options.map(
+            ([optValue, optLabel]) =>
+              html`<button
+                class=${list.includes(optValue) ? "on" : ""}
+                @click=${() => {
+                  const next = list.includes(optValue) ? list.filter((v) => v !== optValue) : [...list, optValue];
+                  // Mantém a ordem das opções.
+                  set(field.options.map(([v]) => v).filter((v) => next.includes(v)));
+                }}
+              >
+                ${t(optLabel)}
+              </button>`,
+          )}
+        </div>
+        ${help}
+      </div>`;
+    }
+    case "icon":
+      return html`<div class="field" style="margin-bottom:10px;display:flex;flex-direction:column;gap:4px">
+        ${label}
+        <ssv-icon-field .value=${value || ""} @value-changed=${(e) => set(e.detail.value || undefined)}></ssv-icon-field>
         ${help}
       </div>`;
     case "days": {

@@ -9,7 +9,7 @@ import { uid, waitFor } from "../shared/util.js";
 import { REASONS, ScreensaverController } from "./controller.js";
 import "./overlay.js";
 
-const VERSION = "1.0.2";
+const VERSION = "1.0.3";
 const ID_KEY = "smart_screensaver_device_id";
 const RESUME_KEY = "smart_screensaver_resume";
 const DISABLE_KEY = "smart_screensaver_disabled";
@@ -70,7 +70,7 @@ class Runtime {
     this.loadedAt = Date.now();
     this.config = null;
     this.overlay = document.createElement("ssv-overlay");
-    document.body.appendChild(this.overlay);
+    this._mount();
     this.overlay.addEventListener("ssv-dismiss", (event) => {
       this.controller.deactivate(REASONS.TOUCH);
       event.detail?.then?.();
@@ -86,6 +86,15 @@ class Runtime {
 
   get hass() {
     return this.overlay.hass;
+  }
+
+  // A camada fica dentro da árvore do <home-assistant>: componentes do próprio
+  // HA (câmera ao vivo, ícones) pedem a conexão e a formatação a esse elemento
+  // por "contexto"; fora dele, a câmera ao vivo fica preta. Se o HA redesenhar
+  // a própria raiz e tirar a camada de lá, ela é recolocada.
+  _mount() {
+    const parent = this.root.shadowRoot || document.body;
+    if (this.overlay.parentNode !== parent) parent.appendChild(this.overlay);
   }
 
   start() {
@@ -107,6 +116,7 @@ class Runtime {
       /* versões sem provideHass: o intervalo abaixo cobre */
     }
     setInterval(() => {
+      this._mount();
       if (this.root.hass && this.root.hass !== this.overlay.hass) this.overlay.hass = this.root.hass;
     }, 2000);
   }

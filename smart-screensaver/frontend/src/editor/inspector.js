@@ -1,5 +1,6 @@
 // Painel de propriedades: do elemento selecionado ou da tela (fundo e resolução).
 import { LitElement, css, html, nothing } from "lit";
+import { autoFit, fitSupported } from "../shared/fit.js";
 import { t } from "../shared/i18n.js";
 import { icon } from "../shared/icons.js";
 import { define } from "../shared/util.js";
@@ -195,10 +196,29 @@ class SsvInspector extends LitElement {
       ${renderFields([{ key: "name", label: "Nome na lista de camadas", type: "text", placeholder: t(def.label) }], el, change, this._ctx())}
       ${renderFields(def.fields, el, change, this._ctx())}
       ${this._section("Posição e tamanho", html`<div class="grid3">${renderFields(POSITION_FIELDS, el, change, this._ctx())}</div>`)}
-      ${def.text ? this._section("Texto", renderFields(TEXT_FIELDS, el, change, this._ctx()), true) : nothing}
+      ${(def.extra || []).map((section) => this._section(section.title, renderFields(section.fields, el, change, this._ctx())))}
+      ${def.text ? this._section("Texto", renderFields(this._textFields(el), el, change, this._ctx()), true) : nothing}
       ${this._section("Caixa e efeitos", renderFields(BOX_FIELDS, el, change, this._ctx()))}
       ${this._section("Animação", renderFields(ANIMATION_FIELDS, el, change, this._ctx()))}
       ${this._section("Ao tocar", renderFields(TAP_FIELDS, el, change, this._ctx()))}`;
+  }
+
+  /** Campos de texto, com "Ajustar ao tamanho da caixa" quando o tipo aceita. */
+  _textFields(el) {
+    if (!fitSupported(el)) return TEXT_FIELDS;
+    const fit = autoFit(el);
+    return [
+      {
+        key: "style.auto_fit",
+        label: "Ajustar ao tamanho da caixa",
+        type: "boolean",
+        get: () => fit,
+        help: fit
+          ? "O conteúdo cresce e diminui junto com a caixa, por qualquer alça."
+          : "Ligue para que o conteúdo, ícones incluídos, cresça e diminua junto com a caixa.",
+      },
+      ...TEXT_FIELDS.filter((field) => !(fit && field.key === "style.font_size")),
+    ];
   }
 
   _layoutPanel(layout) {
