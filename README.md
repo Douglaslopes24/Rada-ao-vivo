@@ -140,3 +140,11 @@ Os testes usam Robolectric com dados falsos. Os tiles do mapa não aparecem ali
   Planespotters pedem identificação e bloqueiam clientes genéricos.
 - Não baixe o intervalo de consulta: as APIs de ADS-B comunitárias pedem no
   máximo uma por segundo, e o app usa uma a cada cinco.
+
+---
+
+## Também neste repositório
+
+[`home-assistant/`](home-assistant/): **Simulador de Presença**, uma integração
+para o Home Assistant que acende luzes e toca sons em horários sorteados para a
+casa parecer ocupada, com um card para ativar e ver a noite planejada.

@@ -1,0 +1,270 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "1/5 · Quais luzes entram na simulação?",
+        "description": "O simulador vai acender e apagar essas luzes em horários sorteados, como se tivesse alguém andando pela casa. Pode escolher lâmpadas, grupos e tomadas inteligentes.",
+        "data": {
+          "name": "Nome",
+          "lights": "Luzes e tomadas"
+        },
+        "data_description": {
+          "name": "Aparece no card e no nome das entidades.",
+          "lights": "Dica: escolha luzes visíveis da rua (sala, cozinha, quarto da frente)."
+        }
+      },
+      "schedule": {
+        "title": "2/5 · Em que horário?",
+        "description": "Fora desse horário o simulador fica quieto. Se o fim for antes do começo (ex.: 19:00 → 01:00), ele vira a noite.",
+        "data": {
+          "start_mode": "Começar",
+          "start_time": "Hora de começar",
+          "sunset_offset": "Minutos depois do pôr do sol",
+          "end_time": "Hora de terminar",
+          "days": "Dias da semana"
+        },
+        "data_description": {
+          "start_time": "Usada quando o começo é em hora fixa.",
+          "sunset_offset": "Usado quando o começo é no pôr do sol. Negativo = antes.",
+          "days": "Dia em que a noite começa."
+        }
+      },
+      "behavior": {
+        "title": "3/5 · Como as luzes se comportam?",
+        "description": "Cada noite é sorteada dentro desses limites: qual luz, quando, por quanto tempo e com que brilho.",
+        "data": {
+          "brightness_min": "Brilho mínimo",
+          "brightness_max": "Brilho máximo",
+          "on_min": "Tempo acesa: mínimo",
+          "on_max": "Tempo acesa: máximo",
+          "gap_min": "Intervalo entre acender uma luz e a próxima: mínimo",
+          "gap_max": "Intervalo entre acender uma luz e a próxima: máximo",
+          "max_simultaneous": "Luzes acesas ao mesmo tempo (no máximo)",
+          "transition": "Transição suave",
+          "turn_off_at_end": "Apagar o que o simulador acendeu quando o horário acabar ou quando desativar"
+        },
+        "data_description": {
+          "brightness_max": "Tomadas e lâmpadas sem dimmer só ligam e desligam.",
+          "transition": "Segundos para acender/apagar devagar, nas lâmpadas que aceitam."
+        }
+      },
+      "sounds": {
+        "title": "4/5 · Sons nas caixas (opcional)",
+        "description": "De vez em quando o simulador toca um som curto numa das caixas escolhidas, sorteada na hora. Deixe sem caixa de som para não tocar nada.",
+        "data": {
+          "media_players": "Caixas de som",
+          "sounds": "Sons que vêm com a integração",
+          "custom_sounds": "Seus sons (um por linha)",
+          "tts_entity": "Serviço de voz (para frases faladas)",
+          "tts_messages": "Frases faladas (uma por linha)",
+          "volume": "Volume",
+          "sounds_min": "Sons por noite: mínimo",
+          "sounds_max": "Sons por noite: máximo",
+          "sound_max_seconds": "Parar o som depois de"
+        },
+        "data_description": {
+          "custom_sounds": "URL (https://...), arquivo em /local/... ou media-source://... Uma rádio também serve: combine com \"Parar o som depois de\".",
+          "tts_messages": "Ex.: Já vou! · Alguém viu o carregador? · Vou tomar banho.",
+          "volume": "0 = não mexe no volume. Depois do som, o volume volta ao que era.",
+          "sound_max_seconds": "0 = deixa tocar até o fim. Útil para rádio ou áudio longo."
+        }
+      },
+      "preview": {
+        "title": "5/5 · Veja como vai funcionar",
+        "description": "{preview}",
+        "menu_options": {
+          "finish": "✅ Criar o simulador",
+          "preview": "🎲 Sortear outro exemplo",
+          "schedule": "⚙️ Voltar e ajustar horário, luzes e sons"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Escolha pelo menos uma luz.",
+      "no_days": "Marque pelo menos um dia da semana.",
+      "same_time": "O fim precisa ser diferente do começo.",
+      "min_greater_than_max": "O máximo não pode ser menor que o mínimo.",
+      "invalid_url": "Cada linha precisa começar com http://, https://, / ou media-source://",
+      "tts_missing": "Escolha o serviço de voz para falar as frases.",
+      "no_sound_source": "Você escolheu caixas de som: marque pelo menos um som, adicione uma URL ou uma frase (ou deixe sons por noite em 0)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Simulador de Presença",
+        "description": "{summary}\n\nEscolha o que quer mudar. Nada é salvo até você tocar em **Salvar**.",
+        "menu_options": {
+          "lights": "💡 Luzes",
+          "schedule": "🕖 Horário e dias",
+          "behavior": "🎚️ Brilho e tempos",
+          "sounds": "🔊 Sons",
+          "preview": "👀 Ver como vai funcionar",
+          "save": "💾 Salvar"
+        }
+      },
+      "lights": {
+        "title": "Luzes",
+        "data": { "lights": "Luzes e tomadas" }
+      },
+      "schedule": {
+        "title": "Horário e dias",
+        "description": "Se o fim for antes do começo (ex.: 19:00 → 01:00), a simulação vira a noite.",
+        "data": {
+          "start_mode": "Começar",
+          "start_time": "Hora de começar",
+          "sunset_offset": "Minutos depois do pôr do sol",
+          "end_time": "Hora de terminar",
+          "days": "Dias da semana"
+        },
+        "data_description": {
+          "start_time": "Usada quando o começo é em hora fixa.",
+          "sunset_offset": "Usado quando o começo é no pôr do sol. Negativo = antes.",
+          "days": "Dia em que a noite começa."
+        }
+      },
+      "behavior": {
+        "title": "Brilho e tempos",
+        "data": {
+          "brightness_min": "Brilho mínimo",
+          "brightness_max": "Brilho máximo",
+          "on_min": "Tempo acesa: mínimo",
+          "on_max": "Tempo acesa: máximo",
+          "gap_min": "Intervalo entre acender uma luz e a próxima: mínimo",
+          "gap_max": "Intervalo entre acender uma luz e a próxima: máximo",
+          "max_simultaneous": "Luzes acesas ao mesmo tempo (no máximo)",
+          "transition": "Transição suave",
+          "turn_off_at_end": "Apagar o que o simulador acendeu quando o horário acabar ou quando desativar"
+        },
+        "data_description": {
+          "brightness_max": "Tomadas e lâmpadas sem dimmer só ligam e desligam.",
+          "transition": "Segundos para acender/apagar devagar, nas lâmpadas que aceitam."
+        }
+      },
+      "sounds": {
+        "title": "Sons",
+        "data": {
+          "media_players": "Caixas de som",
+          "sounds": "Sons que vêm com a integração",
+          "custom_sounds": "Seus sons (um por linha)",
+          "tts_entity": "Serviço de voz (para frases faladas)",
+          "tts_messages": "Frases faladas (uma por linha)",
+          "volume": "Volume",
+          "sounds_min": "Sons por noite: mínimo",
+          "sounds_max": "Sons por noite: máximo",
+          "sound_max_seconds": "Parar o som depois de"
+        },
+        "data_description": {
+          "custom_sounds": "URL (https://...), arquivo em /local/... ou media-source://... Uma rádio também serve: combine com \"Parar o som depois de\".",
+          "tts_messages": "Ex.: Já vou! · Alguém viu o carregador? · Vou tomar banho.",
+          "volume": "0 = não mexe no volume. Depois do som, o volume volta ao que era.",
+          "sound_max_seconds": "0 = deixa tocar até o fim. Útil para rádio ou áudio longo."
+        }
+      },
+      "preview": {
+        "title": "Como vai funcionar",
+        "description": "{preview}",
+        "menu_options": {
+          "save": "💾 Salvar",
+          "preview": "🎲 Sortear outro exemplo",
+          "init": "⬅️ Voltar ao menu"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Escolha pelo menos uma luz.",
+      "no_days": "Marque pelo menos um dia da semana.",
+      "same_time": "O fim precisa ser diferente do começo.",
+      "min_greater_than_max": "O máximo não pode ser menor que o mínimo.",
+      "invalid_url": "Cada linha precisa começar com http://, https://, / ou media-source://",
+      "tts_missing": "Escolha o serviço de voz para falar as frases.",
+      "no_sound_source": "Você escolheu caixas de som: marque pelo menos um som, adicione uma URL ou uma frase (ou deixe sons por noite em 0)."
+    }
+  },
+  "selector": {
+    "start_mode": {
+      "options": {
+        "fixed": "Numa hora fixa",
+        "sunset": "No pôr do sol"
+      }
+    },
+    "days": {
+      "options": {
+        "mon": "Segunda",
+        "tue": "Terça",
+        "wed": "Quarta",
+        "thu": "Quinta",
+        "fri": "Sexta",
+        "sat": "Sábado",
+        "sun": "Domingo"
+      }
+    },
+    "sounds": {
+      "options": {
+        "plim": "Plim de notificação",
+        "microondas": "Bipe do micro-ondas",
+        "celular": "Toque de celular",
+        "campainha": "Campainha ding-dong",
+        "timer": "Timer de cozinha"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "simulator": {
+        "name": "Simulador",
+        "state_attributes": {
+          "status": {
+            "name": "Situação",
+            "state": {
+              "off": "Desativado",
+              "waiting": "Aguardando o horário",
+              "running": "Simulando agora",
+              "no_days": "Nenhum dia marcado"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Situação",
+        "state": {
+          "off": "Desativado",
+          "waiting": "Aguardando o horário",
+          "running": "Simulando agora",
+          "no_days": "Nenhum dia marcado"
+        }
+      },
+      "next_action": { "name": "Próxima ação" },
+      "last_action": { "name": "Última ação" }
+    },
+    "binary_sensor": {
+      "running": { "name": "Simulando agora" }
+    },
+    "button": {
+      "regenerate": { "name": "Sortear novo plano" },
+      "test_sound": { "name": "Testar som" }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": { "message": "Simulador de presença não encontrado." },
+    "entry_not_loaded": { "message": "Esse simulador não está carregado." }
+  },
+  "services": {
+    "regenerate_plan": {
+      "name": "Sortear novo plano",
+      "description": "Sorteia de novo as luzes, horários e sons da noite. O que já está aceso continua até a hora de apagar.",
+      "fields": {
+        "config_entry_id": { "name": "Simulador", "description": "Qual simulador." }
+      }
+    },
+    "test_sound": {
+      "name": "Testar som",
+      "description": "Toca agora um dos sons configurados em todas as caixas escolhidas.",
+      "fields": {
+        "config_entry_id": { "name": "Simulador", "description": "Qual simulador." }
+      }
+    }
+  }
+}

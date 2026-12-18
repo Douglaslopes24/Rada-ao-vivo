@@ -1,0 +1,37 @@
+{
+  "entity": {
+    "switch": {
+      "simulator": {
+        "default": "mdi:home-account",
+        "state": { "off": "mdi:home-outline" }
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:home-clock",
+        "state": {
+          "off": "mdi:home-outline",
+          "waiting": "mdi:timer-sand",
+          "running": "mdi:home-lightbulb",
+          "no_days": "mdi:calendar-remove"
+        }
+      },
+      "next_action": { "default": "mdi:clock-start" },
+      "last_action": { "default": "mdi:history" }
+    },
+    "binary_sensor": {
+      "running": {
+        "default": "mdi:home-lightbulb",
+        "state": { "off": "mdi:home-lightbulb-outline" }
+      }
+    },
+    "button": {
+      "regenerate": { "default": "mdi:dice-multiple" },
+      "test_sound": { "default": "mdi:bell-ring" }
+    }
+  },
+  "services": {
+    "regenerate_plan": { "service": "mdi:dice-multiple" },
+    "test_sound": { "service": "mdi:bell-ring" }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "1/5 · Which lights take part?",
+        "description": "The simulator turns these lights on and off at random times, as if someone were walking around the house. Lights, light groups and smart plugs work.",
+        "data": { "name": "Name", "lights": "Lights and plugs" },
+        "data_description": {
+          "name": "Shown on the card and in the entity names.",
+          "lights": "Tip: pick lights that can be seen from the street."
+        }
+      },
+      "schedule": {
+        "title": "2/5 · When?",
+        "description": "Outside this window the simulator stays quiet. If the end is before the start (e.g. 19:00 → 01:00), it runs past midnight.",
+        "data": {
+          "start_mode": "Start",
+          "start_time": "Start time",
+          "sunset_offset": "Minutes after sunset",
+          "end_time": "End time",
+          "days": "Days of the week"
+        },
+        "data_description": {
+          "start_time": "Used when starting at a fixed time.",
+          "sunset_offset": "Used when starting at sunset. Negative = before.",
+          "days": "Day on which the night starts."
+        }
+      },
+      "behavior": {
+        "title": "3/5 · How do the lights behave?",
+        "description": "Every night is drawn within these limits: which light, when, for how long and how bright.",
+        "data": {
+          "brightness_min": "Minimum brightness",
+          "brightness_max": "Maximum brightness",
+          "on_min": "Time on: minimum",
+          "on_max": "Time on: maximum",
+          "gap_min": "Time between turning on one light and the next: minimum",
+          "gap_max": "Time between turning on one light and the next: maximum",
+          "max_simultaneous": "Lights on at the same time (at most)",
+          "transition": "Soft transition",
+          "turn_off_at_end": "Turn off what the simulator turned on when the window ends or when deactivated"
+        },
+        "data_description": {
+          "brightness_max": "Plugs and non-dimmable bulbs just switch on and off.",
+          "transition": "Seconds to fade in/out, on lights that support it."
+        }
+      },
+      "sounds": {
+        "title": "4/5 · Sounds on speakers (optional)",
+        "description": "Now and then the simulator plays a short sound on one of the chosen speakers. Leave speakers empty to play nothing.",
+        "data": {
+          "media_players": "Speakers",
+          "sounds": "Built-in sounds",
+          "custom_sounds": "Your sounds (one per line)",
+          "tts_entity": "Text-to-speech service (for spoken phrases)",
+          "tts_messages": "Spoken phrases (one per line)",
+          "volume": "Volume",
+          "sounds_min": "Sounds per night: minimum",
+          "sounds_max": "Sounds per night: maximum",
+          "sound_max_seconds": "Stop the sound after"
+        },
+        "data_description": {
+          "custom_sounds": "URL (https://...), file in /local/... or media-source://... A radio stream works too: combine it with \"Stop the sound after\".",
+          "tts_messages": "E.g.: Coming! · Has anyone seen the charger?",
+          "volume": "0 = don't touch the volume. It goes back to the previous level afterwards.",
+          "sound_max_seconds": "0 = let it play to the end."
+        }
+      },
+      "preview": {
+        "title": "5/5 · See how it will work",
+        "description": "{preview}",
+        "menu_options": {
+          "finish": "✅ Create the simulator",
+          "preview": "🎲 Draw another example",
+          "schedule": "⚙️ Go back and adjust"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Pick at least one light.",
+      "no_days": "Select at least one day of the week.",
+      "same_time": "The end must differ from the start.",
+      "min_greater_than_max": "The maximum can't be lower than the minimum.",
+      "invalid_url": "Each line must start with http://, https://, / or media-source://",
+      "tts_missing": "Pick the text-to-speech service to speak the phrases.",
+      "no_sound_source": "You picked speakers: choose at least one sound, URL or phrase (or set sounds per night to 0)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Presence simulator",
+        "description": "{summary}\n\nPick what you want to change. Nothing is saved until you press **Save**.",
+        "menu_options": {
+          "lights": "💡 Lights",
+          "schedule": "🕖 Time and days",
+          "behavior": "🎚️ Brightness and timing",
+          "sounds": "🔊 Sounds",
+          "preview": "👀 See how it will work",
+          "save": "💾 Save"
+        }
+      },
+      "lights": { "title": "Lights", "data": { "lights": "Lights and plugs" } },
+      "schedule": {
+        "title": "Time and days",
+        "description": "If the end is before the start (e.g. 19:00 → 01:00), it runs past midnight.",
+        "data": {
+          "start_mode": "Start",
+          "start_time": "Start time",
+          "sunset_offset": "Minutes after sunset",
+          "end_time": "End time",
+          "days": "Days of the week"
+        }
+      },
+      "behavior": {
+        "title": "Brightness and timing",
+        "data": {
+          "brightness_min": "Minimum brightness",
+          "brightness_max": "Maximum brightness",
+          "on_min": "Time on: minimum",
+          "on_max": "Time on: maximum",
+          "gap_min": "Time between turning on one light and the next: minimum",
+          "gap_max": "Time between turning on one light and the next: maximum",
+          "max_simultaneous": "Lights on at the same time (at most)",
+          "transition": "Soft transition",
+          "turn_off_at_end": "Turn off what the simulator turned on when the window ends or when deactivated"
+        }
+      },
+      "sounds": {
+        "title": "Sounds",
+        "data": {
+          "media_players": "Speakers",
+          "sounds": "Built-in sounds",
+          "custom_sounds": "Your sounds (one per line)",
+          "tts_entity": "Text-to-speech service (for spoken phrases)",
+          "tts_messages": "Spoken phrases (one per line)",
+          "volume": "Volume",
+          "sounds_min": "Sounds per night: minimum",
+          "sounds_max": "Sounds per night: maximum",
+          "sound_max_seconds": "Stop the sound after"
+        }
+      },
+      "preview": {
+        "title": "How it will work",
+        "description": "{preview}",
+        "menu_options": {
+          "save": "💾 Save",
+          "preview": "🎲 Draw another example",
+          "init": "⬅️ Back to the menu"
+        }
+      }
+    },
+    "error": {
+      "no_lights": "Pick at least one light.",
+      "no_days": "Select at least one day of the week.",
+      "same_time": "The end must differ from the start.",
+      "min_greater_than_max": "The maximum can't be lower than the minimum.",
+      "invalid_url": "Each line must start with http://, https://, / or media-source://",
+      "tts_missing": "Pick the text-to-speech service to speak the phrases.",
+      "no_sound_source": "You picked speakers: choose at least one sound, URL or phrase (or set sounds per night to 0)."
+    }
+  },
+  "selector": {
+    "start_mode": { "options": { "fixed": "At a fixed time", "sunset": "At sunset" } },
+    "days": {
+      "options": {
+        "mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Thursday",
+        "fri": "Friday", "sat": "Saturday", "sun": "Sunday"
+      }
+    },
+    "sounds": {
+      "options": {
+        "plim": "Notification chime",
+        "microondas": "Microwave beep",
+        "celular": "Phone ringtone",
+        "campainha": "Ding-dong doorbell",
+        "timer": "Kitchen timer"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "simulator": {
+        "name": "Simulator",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "off": "Off", "waiting": "Waiting for the window",
+              "running": "Simulating now", "no_days": "No days selected"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Off", "waiting": "Waiting for the window",
+          "running": "Simulating now", "no_days": "No days selected"
+        }
+      },
+      "next_action": { "name": "Next action" },
+      "last_action": { "name": "Last action" }
+    },
+    "binary_sensor": { "running": { "name": "Simulating now" } },
+    "button": {
+      "regenerate": { "name": "Draw a new plan" },
+      "test_sound": { "name": "Test sound" }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": { "message": "Presence simulator not found." },
+    "entry_not_loaded": { "message": "This simulator is not loaded." }
+  },
+  "services": {
+    "regenerate_plan": {
+      "name": "Draw a new plan",
+      "description": "Draws tonight's lights, times and sounds again. Lights that are on stay on until their planned time.",
+      "fields": { "config_entry_id": { "name": "Simulator", "description": "Which simulator." } }
+    },
+    "test_sound": {
+      "name": "Test sound",
+      "description": "Plays one of the configured sounds now on every chosen speaker.",
+      "fields": { "config_entry_id": { "name": "Simulator", "description": "Which simulator." } }
+    }
+  }
+}
