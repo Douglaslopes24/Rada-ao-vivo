@@ -1,0 +1,48 @@
+# Configuração do instalador (Electron Builder)
+appId: br.com.financecontrol.app
+productName: Finance Control
+copyright: Copyright © 2026 Finance Control
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+  - "!**/*.map"
+asar: true
+# Sem atualização automática por servidor: o app é 100% offline.
+publish: null
+npmRebuild: false
+nodeGypRebuild: false
+electronLanguages:
+  - pt-BR
+  - en-US
+afterPack: scripts/after-pack.cjs
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  # O ícone e os metadados do .exe são gravados no afterPack (resedit), sem depender do Wine.
+  signAndEditExecutable: false
+  executableName: FinanceControl
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Finance Control
+  uninstallDisplayName: Finance Control
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  # Nunca apagar os dados automaticamente: o script installer.nsh pergunta ao usuário.
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  language: "1046"
+  installerLanguages: [pt_BR]
+  multiLanguageInstaller: false
+  runAfterFinish: true
+  artifactName: FinanceControl-Setup-${version}.exe

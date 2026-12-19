@@ -1,0 +1,2 @@
+!macro customUnInstall
+!macroend
