@@ -1,0 +1,65 @@
+name: Build Windows (Finance Control)
+
+# Gera o instalador do Finance Control (FinanceControl-Setup-<versão>.exe) num runner
+# Windows, depois de rodar a verificação de tipos e os testes. O arquivo fica em
+# "Artifacts" no fim da execução; uma tag fc-v* também publica como Release.
+on:
+  push:
+    branches: [main, "claude/**"]
+    tags: ["fc-v*"]
+    paths:
+      - "finance-control/**"
+      - ".github/workflows/build-finance-control.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: finance-control
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: finance-control/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Gerar instalador
+        run: npm run dist:win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-control-windows
+          path: finance-control/release/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/fc-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: finance-control-windows
+          path: out
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.exe

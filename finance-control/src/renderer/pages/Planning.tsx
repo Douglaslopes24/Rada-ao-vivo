@@ -188,7 +188,7 @@ function BudgetCard({ month }: { month: string }) {
       />
       {withBudget.length > 0 && (
         <div className="px-5 pb-2">
-          <Meter value={Math.min(1, totalUsage)} tone={totalUsage > 1 ? 'danger' : totalUsage > 0.85 ? 'warn' : 'brand'} height={8} label="Uso total do orçamento" />
+          <Meter value={Math.min(1, totalUsage)} tone={totalUsage > 1 ? 'danger' : totalUsage >= 0.9 ? 'warn' : 'brand'} height={8} label="Uso total do orçamento" />
         </div>
       )}
       <div className="grid grid-cols-1 gap-x-8 px-5 pb-4 lg:grid-cols-2">
@@ -208,7 +208,7 @@ function BudgetCard({ month }: { month: string }) {
                 </div>
                 {usage != null ? (
                   <>
-                    <Meter value={Math.min(1, usage)} tone={usage > 1 ? 'danger' : usage > 0.85 ? 'warn' : 'brand'} className="mt-1.5" label={`Orçamento de ${r.categoryName}`} />
+                    <Meter value={Math.min(1, usage)} tone={usage > 1 ? 'danger' : usage >= 0.9 ? 'warn' : 'brand'} className="mt-1.5" label={`Orçamento de ${r.categoryName}`} />
                     <div className={clsx('mt-1 text-[11.5px]', usage > 1 ? 'text-danger font-semibold' : 'text-ink-3')}>
                       {usage > 1 ? `Passou ${brl(-(r.remainingCents ?? 0))} do limite` : `Restam ${brl(r.remainingCents)}`}
                       {r.monthBudgetCents != null && ' · limite só deste mês'}
