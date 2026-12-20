@@ -87,7 +87,7 @@ function Ring({ value, color, size = 84 }: { value: number; color: string; size?
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(v * 100)}% concluído`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--meter-track)" strokeWidth={8} />
-      <circle
+      {v > 0 && <circle
         cx={size / 2}
         cy={size / 2}
         r={r}
@@ -97,7 +97,7 @@ function Ring({ value, color, size = 84 }: { value: number; color: string; size?
         strokeLinecap="round"
         strokeDasharray={`${c * v} ${c}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
+      />}
       <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="num" fontSize={16} fontWeight={700} fill="var(--ink)">
         {Math.round(v * 100)}%
       </text>

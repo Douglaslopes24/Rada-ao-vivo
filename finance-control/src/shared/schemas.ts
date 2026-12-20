@@ -151,6 +151,8 @@ export const planCreate = z
     cardId: optionalId,
     notes,
     force: z.boolean().default(false),
+    /** Marca como pagas as parcelas (ou a parte das faturas) que venceram antes de hoje. */
+    markPastPaid: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
     if (v.mode === 'total' && v.totalCents == null) ctx.addIssue({ code: 'custom', message: 'Informe o valor total.', path: ['totalCents'] });
@@ -237,6 +239,8 @@ export const debtCreate = z
     paymentMethod: paymentMethod.default('bank_slip'),
     categoryId: optionalId,
     notes,
+    /** Marca como pagas as parcelas que venceram antes de hoje. */
+    markPastPaid: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
     if (v.mode === 'free' && v.totalCents == null) ctx.addIssue({ code: 'custom', message: 'Informe o valor da dívida.', path: ['totalCents'] });

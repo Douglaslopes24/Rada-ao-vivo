@@ -8,7 +8,7 @@ import { FLOW_GROUP_LABEL } from '@core/planning';
 import { MONTH_SHORT, parseISO } from '@shared/dates';
 import type { FlowItem } from '@shared/types';
 import { relativeDays } from '@/lib/format';
-import { Button } from './core';
+import { Button, IconButton } from './core';
 import { Amount, SettleBadge, settleState } from './data';
 
 const GROUP_ICON = {
@@ -39,7 +39,6 @@ export function flowDetail(i: FlowItem): string {
   const parts: string[] = [];
   if (i.group === 'invoice') parts.push('Fatura do cartão');
   else parts.push(FLOW_GROUP_LABEL[i.group]);
-  if (i.installmentsCount && i.installmentsCount > 1 && i.installmentNumber) parts.push(`parcela ${i.installmentNumber}/${i.installmentsCount}`);
   if (i.categoryName && i.group !== 'invoice') parts.push(i.categoryName);
   return parts.join(' · ');
 }
@@ -55,6 +54,7 @@ export function FlowRow({
   today: string;
   onSettle?: () => void;
   onOpen?: () => void;
+  /** Versão estreita (painel do calendário): sem a data, botão só com ícone. */
   compact?: boolean;
 }) {
   const state = settleState(item.status, item.dueDate, today);
@@ -62,21 +62,34 @@ export function FlowRow({
   const pending = item.amountCents - item.settledCents;
   return (
     <div className={clsx('group flex items-center gap-3 rounded-xl px-2', compact ? 'py-1.5' : 'py-2.5', onOpen && 'hover:bg-hover/70 cursor-pointer')} onClick={onOpen}>
-      <DateChip date={item.dueDate} tone={state === 'overdue' ? 'danger' : state === 'today' ? 'warn' : 'default'} />
+      {!compact && <DateChip date={item.dueDate} tone={state === 'overdue' ? 'danger' : state === 'today' ? 'warn' : 'default'} />}
       <div className="min-w-0 flex-1">
         <div className="text-ink flex items-center gap-1.5 truncate text-[13.5px] font-semibold">
           <span className="text-ink-3 shrink-0 [&_svg]:size-3.5">{GROUP_ICON[item.group]}</span>
           <span className="truncate">{item.description}</span>
         </div>
         <div className="text-ink-3 truncate text-[12px]">
-          {flowDetail(item)} · {relativeDays(item.dueDate, today)}
+          {flowDetail(item)}
+          {!compact && ` · ${relativeDays(item.dueDate, today)}`}
         </div>
       </div>
       <div className="flex flex-col items-end gap-1">
         <Amount cents={item.status === 'settled' ? item.amountCents : pending} tone={income ? 'in' : 'default'} className="text-[13.5px] font-bold" />
-        {!compact && <SettleBadge state={state} income={income} />}
+        {(!compact || item.status === 'settled' || state === 'overdue') && <SettleBadge state={state} income={income} />}
       </div>
-      {onSettle && item.status !== 'settled' && (
+      {onSettle && item.status !== 'settled' && compact && (
+        <IconButton
+          label={income ? 'Registrar recebimento' : 'Registrar pagamento'}
+          className="text-brand hover:text-brand bg-brand-soft hover:bg-brand-soft ml-1"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSettle();
+          }}
+        >
+          <CircleCheck />
+        </IconButton>
+      )}
+      {onSettle && item.status !== 'settled' && !compact && (
         <Button
           size="sm"
           variant="soft"

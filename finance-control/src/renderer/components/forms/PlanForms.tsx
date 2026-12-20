@@ -14,7 +14,7 @@ import { brl, capitalize, formatMonthLong } from '@/lib/format';
 import { useApp } from '@/lib/app';
 import { Modal, useConfirm } from '../ui/overlay';
 import { Badge, Button, IconButton, Loading, Note } from '../ui/core';
-import { Checkbox, DateInput, Field, FormGrid, MoneyInput, NumberInput, Segmented, TextInput, Textarea, useForm } from '../ui/form';
+import { Checkbox, DateInput, Field, FormGrid, MoneyInput, NumberInput, Segmented, Switch, TextInput, Textarea, useForm } from '../ui/form';
 import { Amount, Meter, SettleBadge, settleState, SummaryRow } from '../ui/data';
 import { CardSelect, CategorySelect, PaymentSelect, useSubmit } from './common';
 import { CategoryBadge } from '@/lib/icons';
@@ -37,6 +37,7 @@ export function PlanForm({ onClose, card, cardId }: { onClose: () => void; card?
     paymentMethod: (card ? 'credit_card' : 'bank_slip') as PaymentMethod,
     cardId: cardId ?? (null as number | null),
     notes: '',
+    markPastPaid: true,
   });
   const v = f.values;
   const isCard = v.paymentMethod === 'credit_card';
@@ -82,9 +83,13 @@ export function PlanForm({ onClose, card, cardId }: { onClose: () => void; card?
     };
   }, [input]);
 
+  // Compra antiga: parcelas (ou faturas) que já venceram.
+  const pastCount = preview?.items.filter((i) => i.dueDate < today).length ?? 0;
+  const markPast = pastCount > 0 && v.markPastPaid;
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const data = { ...input, description: v.description };
+    const data = { ...input, description: v.description, markPastPaid: markPast };
     if (!f.validate(S.planCreate, data)) return;
     setBusy(true);
     try {
@@ -188,17 +193,31 @@ export function PlanForm({ onClose, card, cardId }: { onClose: () => void; card?
               <CategorySelect kind="expense" value={v.categoryId} onChange={(c) => f.set('categoryId', c)} />
             </Field>
           )}
+          {pastCount > 0 && (
+            <div className="bg-warn-soft/60 border-warn/25 rounded-xl border px-4 py-3">
+              <Switch
+                checked={v.markPastPaid}
+                onChange={(x) => f.set('markPastPaid', x)}
+                label={pastCount === 1 ? 'Já paguei a parcela que venceu antes de hoje' : `Já paguei as ${pastCount} parcelas que venceram antes de hoje`}
+                description={
+                  isCard
+                    ? 'A parte desta compra nas faturas já vencidas fica registrada como paga.'
+                    : 'Elas ficam marcadas como pagas na data de vencimento. Desligue se alguma ainda está em aberto.'
+                }
+              />
+            </div>
+          )}
           <Field label="Observações" optional>
             <Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} maxLength={1000} />
           </Field>
         </form>
-        <PreviewPanel preview={preview} error={previewError} isCard={isCard} />
+        <PreviewPanel preview={preview} error={previewError} isCard={isCard} paidBefore={markPast ? today : null} />
       </div>
     </Modal>
   );
 }
 
-function PreviewPanel({ preview, error, isCard }: { preview: SchedulePreview | null; error: string | null; isCard: boolean }) {
+function PreviewPanel({ preview, error, isCard, paidBefore }: { preview: SchedulePreview | null; error: string | null; isCard: boolean; paidBefore: string | null }) {
   const items = preview?.items ?? [];
   const distinct = new Set(items.map((i) => i.amountCents));
   return (
@@ -223,6 +242,7 @@ function PreviewPanel({ preview, error, isCard }: { preview: SchedulePreview | n
             <span className="num text-ink-2 flex-1">
               {isCard && it.invoiceMonth ? `Fatura ${formatMonthShort(it.invoiceMonth)} · ${formatDateBR(it.dueDate).slice(0, 5)}` : formatDateBR(it.dueDate)}
             </span>
+            {paidBefore && it.dueDate < paidBefore && <Badge tone="ok">Paga</Badge>}
             <span className="num font-semibold">{brl(it.amountCents)}</span>
           </div>
         ))}

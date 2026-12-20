@@ -97,7 +97,7 @@ export function getDebt(ctx: ServiceContext, id: number): DebtDetail {
   return { ...toDebt(ctx, row), payments, installments };
 }
 
-export function createDebt(ctx: ServiceContext, input: ApiParsed<'debts.create'>): { id: number } {
+export function createDebt(ctx: ServiceContext, input: Omit<ApiParsed<'debts.create'>, 'markPastPaid'> & { markPastPaid?: boolean }): { id: number } {
   assertCategory(ctx, input.categoryId, 'expense');
   const total =
     input.mode === 'installments'
@@ -139,6 +139,7 @@ export function createDebt(ctx: ServiceContext, input: ApiParsed<'debts.create'>
           cardId: null,
           notes: input.notes,
           force: true,
+          markPastPaid: input.markPastPaid,
         },
         { debtId: id },
       );

@@ -74,7 +74,7 @@ export function createPlatformBridge(hooks: PlatformHooks): PlatformBridge {
       fs.writeFileSync(tmp, html, 'utf8');
       const win = new BrowserWindow({
         show: false,
-        webPreferences: { javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false },
+        webPreferences: { javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
       });
       try {
         await win.loadFile(tmp);

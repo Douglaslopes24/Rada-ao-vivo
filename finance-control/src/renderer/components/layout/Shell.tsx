@@ -149,7 +149,7 @@ function Notifications() {
       <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} width={400}>
         <div className="border-line flex items-center justify-between border-b px-4 py-3">
           <span className="text-[14px] font-semibold">Avisos</span>
-          <span className="text-ink-3 text-[12px]">{alerts.length === 0 ? 'Nada pendente' : `${alerts.length} aviso(s)`}</span>
+          <span className="text-ink-3 text-[12px]">{alerts.length === 0 ? 'Nada pendente' : alerts.length === 1 ? "1 aviso" : `${alerts.length} avisos`}</span>
         </div>
         <div className="max-h-[420px] overflow-y-auto p-1.5">
           {alerts.length === 0 && (

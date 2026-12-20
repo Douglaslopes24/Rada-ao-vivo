@@ -27,7 +27,7 @@ import { ensureInvoice, getCardRow, pruneEmptyInvoices, queryInvoices, syncInvoi
 import { bool, nowStamp, type ServiceContext } from './context';
 import { getSettings } from './settings';
 
-type PlanInput = ApiParsed<'plans.create'>;
+type PlanInput = Omit<ApiParsed<'plans.create'>, 'markPastPaid'> & { markPastPaid?: boolean };
 
 export interface PlanLinks {
   debtId?: number | null;
@@ -144,9 +144,43 @@ export function createPlan(ctx: ServiceContext, input: PlanInput, links: PlanLin
         { planId, number: item.number, amount: item.amountCents, dueDate: item.dueDate, invoiceId },
       );
     }
+    if (input.markPastPaid) markPastAsPaid(ctx, planId, touched);
     for (const inv of touched) syncInvoice(ctx, inv);
     return { id: planId };
   });
+}
+
+/**
+ * Compra antiga cadastrada agora: o que venceu antes de hoje já foi pago.
+ * Fora do cartão, a parcela é marcada como paga no próprio vencimento. No cartão, registra-se o
+ * pagamento da parte desta compra em cada fatura já vencida (na data de vencimento da fatura).
+ */
+function markPastAsPaid(ctx: ServiceContext, planId: number, invoiceIds: Set<number>): void {
+  const today = ctx.today();
+  if (invoiceIds.size === 0) {
+    ctx.db.run(
+      `UPDATE installments SET status = 'paid', paid_date = due_date, paid_cents = amount_cents - discount_cents, updated_at = $now
+       WHERE plan_id = $planId AND status = 'pending' AND due_date < $today`,
+      { planId, today, now: nowStamp() },
+    );
+    return;
+  }
+  for (const invoiceId of invoiceIds) {
+    const row = ctx.db.get<{ dueDate: string; amount: number }>(
+      `SELECT inv.due_date AS dueDate,
+         (SELECT COALESCE(SUM(i.amount_cents - i.discount_cents), 0) FROM installments i WHERE i.invoice_id = inv.id AND i.plan_id = $planId) AS amount
+       FROM invoices inv WHERE inv.id = $invoiceId`,
+      { invoiceId, planId },
+    );
+    if (row && row.dueDate < today && row.amount > 0) {
+      ctx.db.run("INSERT INTO payments (kind, invoice_id, amount_cents, date, notes) VALUES ('invoice', $id, $amount, $date, $notes)", {
+        id: invoiceId,
+        amount: row.amount,
+        date: row.dueDate,
+        notes: 'Pago antes do cadastro da compra',
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

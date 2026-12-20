@@ -146,10 +146,7 @@ function GroupList({ group, items }: { group: FlowGroup; items: FlowItem[] }) {
           <li key={i.key}>
             <button onClick={() => forms.openFlowItem(i, 'view')} className="hover:bg-hover/70 flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12.5px]">
               <span className="num text-ink-3 w-[42px]">{formatDateBR(i.dueDate).slice(0, 5)}</span>
-              <span className="text-ink-2 min-w-0 flex-1 truncate">
-                {i.description}
-                {i.installmentsCount && i.installmentsCount > 1 ? ` (${i.installmentNumber}/${i.installmentsCount})` : ''}
-              </span>
+              <span className="text-ink-2 min-w-0 flex-1 truncate">{i.description}</span>
               {i.status === 'settled' && <Badge tone="ok">{group === 'income' ? 'Recebido' : 'Pago'}</Badge>}
               <Amount cents={i.amountCents} className="text-ink-2" />
             </button>

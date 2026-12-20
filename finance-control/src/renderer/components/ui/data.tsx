@@ -124,7 +124,7 @@ export function Meter({
       aria-valuenow={Math.round(pct * 100)}
       aria-label={label}
       className={clsx('w-full overflow-hidden rounded-full', className)}
-      style={{ height, background: `color-mix(in srgb, ${fill} 16%, var(--surface))` }}
+      style={{ height, background: `color-mix(in srgb, ${fill} 11%, var(--meter-track))` }}
     >
       <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct * 100}%`, background: fill }} />
     </div>

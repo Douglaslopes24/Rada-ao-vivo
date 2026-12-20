@@ -201,6 +201,13 @@ async function recoverDatabase(c: AppCore): Promise<boolean> {
 // --- Segurança -------------------------------------------------------------------------
 function hardenSession(): void {
   const ses = session.defaultSession;
+  // 100% offline: sem corretor ortográfico (evita o download de dicionários da internet).
+  try {
+    ses.setSpellCheckerEnabled(false);
+    ses.setSpellCheckerLanguages([]);
+  } catch {
+    /* indisponível nesta plataforma */
+  }
   ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   ses.setPermissionCheckHandler(() => false);
   // Nenhum acesso à rede: o aplicativo funciona 100% offline.

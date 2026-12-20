@@ -62,6 +62,7 @@ export default function Settings() {
 
       <Section icon={<Palette />} title="Aparência" description="Tema claro, escuro ou o mesmo do Windows.">
         <Segmented<ThemePreference>
+          className="self-start"
           value={settings.theme}
           onChange={(theme) => update.mutate({ theme })}
           options={[
@@ -74,7 +75,7 @@ export default function Settings() {
 
       <Section icon={<Scale />} title="Saldo inicial" description="O saldo atual é o saldo inicial mais tudo o que foi recebido e pago desde a data informada.">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Saldo inicial" hint="Para valor negativo, tecle “-”." className="w-[220px]">
+          <Field label="Saldo inicial" className="w-[220px]">
             <MoneyInput value={initial} onChange={setInitial} allowNegative />
           </Field>
           <Field label="Na data" className="w-[180px]">
@@ -89,7 +90,8 @@ export default function Settings() {
           </Button>
         </div>
         <div className="text-ink-3 text-[12.5px]">
-          Atual: {brl(settings.initialBalanceCents)} em {formatDateBR(settings.initialBalanceDate)}. Lançamentos pagos antes dessa data não alteram o saldo.{' '}
+          Atual: {brl(settings.initialBalanceCents)} em {formatDateBR(settings.initialBalanceDate)}. Para valor negativo, tecle “-”. Lançamentos pagos antes dessa data não
+          alteram o saldo.{' '}
           <button className="text-brand font-semibold" onClick={() => forms.open({ kind: 'adjustBalance' })}>
             Prefere só informar o saldo de hoje?
           </button>

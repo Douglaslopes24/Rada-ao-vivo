@@ -1,7 +1,7 @@
 /**
  * Dívidas (parceladas ou com pagamentos livres) e metas financeiras.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Ban, Check, CircleCheck, HandCoins, Landmark, Pencil, PiggyBank, Trash2 } from 'lucide-react';
 import * as S from '@shared/schemas';
@@ -15,7 +15,7 @@ import { useApp } from '@/lib/app';
 import { CATEGORY_ICON_MAP, CategoryIcon } from '@/lib/icons';
 import { Modal, useConfirm } from '../ui/overlay';
 import { Badge, Button, IconButton, Loading, Note } from '../ui/core';
-import { DateInput, Field, FormGrid, MoneyInput, NumberInput, Segmented, TextInput, Textarea, useForm } from '../ui/form';
+import { DateInput, Field, FormGrid, MoneyInput, NumberInput, Segmented, Switch, TextInput, Textarea, useForm } from '../ui/form';
 import { Amount, Meter, SettleBadge, settleState, SummaryRow } from '../ui/data';
 import { CategorySelect, PaymentSelect, useSubmit } from './common';
 
@@ -38,9 +38,18 @@ export function DebtForm({ onClose, debt }: { onClose: () => void; debt?: Debt }
     paymentMethod: 'bank_slip' as PaymentMethod,
     categoryId: null as number | null,
     notes: debt?.notes ?? '',
+    markPastPaid: true,
   });
   const v = f.values;
   const rateBp = v.rate.trim() ? parsePercentToBasisPoints(v.rate) : null;
+  // Dívida antiga: quantas parcelas já venceram antes de hoje.
+  const pastCount = useMemo(() => {
+    if (debt || v.mode !== 'installments' || !v.installments || !v.firstDueDate) return 0;
+    const day = Number(v.firstDueDate.slice(8, 10));
+    let n = 0;
+    while (n < v.installments && addMonths(v.firstDueDate, n, day) < today) n++;
+    return n;
+  }, [debt, v.mode, v.installments, v.firstDueDate, today]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,6 +81,7 @@ export function DebtForm({ onClose, debt }: { onClose: () => void; debt?: Debt }
         paymentMethod: v.paymentMethod,
         categoryId: v.categoryId,
         notes: v.notes,
+        markPastPaid: pastCount > 0 && v.markPastPaid,
       };
       if (!f.validate(S.debtCreate, input)) return;
       if (await submit('debts.create', input, { setErrors: f.setErrors, success: 'Dívida cadastrada.' })) onClose();
@@ -148,6 +158,16 @@ export function DebtForm({ onClose, debt }: { onClose: () => void; debt?: Debt }
               </Field>
             </FormGrid>
             {total && <p className="text-ink-2 -mt-1 text-[12.5px]">Total a pagar: {brl(total)}</p>}
+            {pastCount > 0 && (
+              <div className="bg-warn-soft/60 border-warn/25 rounded-xl border px-4 py-3">
+                <Switch
+                  checked={v.markPastPaid}
+                  onChange={(x) => f.set('markPastPaid', x)}
+                  label={pastCount === 1 ? 'Já paguei a parcela que venceu antes de hoje' : `Já paguei as ${pastCount} parcelas que venceram antes de hoje`}
+                  description="Elas ficam marcadas como pagas na data de vencimento. Desligue se alguma ainda está em aberto."
+                />
+              </div>
+            )}
             <FormGrid>
               <Field label="Forma de pagamento" error={f.errors.paymentMethod}>
                 <PaymentSelect value={v.paymentMethod} onChange={(m) => f.set('paymentMethod', m)} includeCard={false} />
