@@ -122,9 +122,9 @@ function Notifications() {
   const btn = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const { data: alerts = [] } = useApi('notifications.list');
-  const critical = alerts.filter((a) => a.severity === 'critical' || a.severity === 'warning').length;
+  const critical = alerts.filter((a) => a.severity === 'danger' || a.severity === 'warning').length;
   const icon = (sev: string) =>
-    sev === 'critical' ? <CircleAlert className="text-danger" /> : sev === 'warning' ? <Clock className="text-warn" /> : <Info className="text-info" />;
+    sev === 'danger' ? <CircleAlert className="text-danger" /> : sev === 'warning' ? <Clock className="text-warn" /> : <Info className="text-info" />;
   return (
     <>
       <button
