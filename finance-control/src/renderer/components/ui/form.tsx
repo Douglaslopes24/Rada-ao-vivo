@@ -1,7 +1,7 @@
 /**
  * Campos de formulário com rótulo, ajuda e mensagem de erro; valor em R$ com máscara.
  */
-import { useCallback, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { createContext, useCallback, useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import clsx from 'clsx';
 import type { ZodType } from 'zod';
 import { ChevronDown } from 'lucide-react';
@@ -61,36 +61,52 @@ export function Field({
   htmlFor?: string;
   optional?: boolean;
 }) {
+  const auto = useId();
+  const id = htmlFor ?? auto;
+  const msgId = error || hint ? `${id}-msg` : undefined;
   return (
-    <div className={clsx('flex min-w-0 flex-col gap-1.5', className)}>
-      {label && (
-        <label htmlFor={htmlFor} className="text-ink-2 text-[12.5px] font-semibold">
-          {label}
-          {optional && <span className="text-ink-3 font-normal"> (opcional)</span>}
-        </label>
-      )}
-      {children}
-      {error ? (
-        <p className="text-danger text-[12px] leading-snug" role="alert">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-ink-3 text-[12px] leading-snug">{hint}</p>
-      ) : null}
-    </div>
+    <FieldContext.Provider value={{ id, describedBy: msgId, invalid: !!error }}>
+      <div className={clsx('flex min-w-0 flex-col gap-1.5', className)}>
+        {label && (
+          <label htmlFor={id} className="text-ink-2 text-[12.5px] font-semibold">
+            {label}
+            {optional && <span className="text-ink-3 font-normal"> (opcional)</span>}
+          </label>
+        )}
+        {children}
+        {error ? (
+          <p id={msgId} className="text-danger text-[12px] leading-snug" role="alert">
+            {error}
+          </p>
+        ) : hint ? (
+          <p id={msgId} className="text-ink-3 text-[12px] leading-snug">
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    </FieldContext.Provider>
   );
+}
+
+/** Liga o campo ao rótulo, à ajuda e ao erro do <Field> que o envolve (acessibilidade). */
+const FieldContext = createContext<{ id: string; describedBy?: string; invalid: boolean } | null>(null);
+function useFieldProps(id?: string) {
+  const ctx = useContext(FieldContext);
+  return { id: id ?? ctx?.id, 'aria-describedby': ctx?.describedBy, 'aria-invalid': ctx?.invalid || undefined };
 }
 
 const inputBase =
   'bg-surface text-ink border-line-strong placeholder:text-ink-3/70 h-10 w-full rounded-xl border px-3 text-[14px] transition-[border,box-shadow] outline-none focus:border-brand focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand)_18%,transparent)] disabled:opacity-60';
 const invalid = 'border-danger! focus:ring-[color-mix(in_srgb,var(--danger)_18%,transparent)]!';
 
-export function TextInput({ invalid: bad, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input className={clsx(inputBase, bad && invalid, className)} {...rest} />;
+export function TextInput({ invalid: bad, className, id, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+  const field = useFieldProps(id);
+  return <input {...field} className={clsx(inputBase, bad && invalid, className)} {...rest} />;
 }
 
-export function Textarea({ invalid: bad, className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
-  return <textarea className={clsx(inputBase, 'h-auto min-h-[72px] py-2.5 leading-snug', bad && invalid, className)} {...rest} />;
+export function Textarea({ invalid: bad, className, id, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+  const field = useFieldProps(id);
+  return <textarea {...field} className={clsx(inputBase, 'h-auto min-h-[72px] py-2.5 leading-snug', bad && invalid, className)} {...rest} />;
 }
 
 export function DateInput({
@@ -98,10 +114,13 @@ export function DateInput({
   onChange,
   invalid: bad,
   className,
+  id,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string | null | undefined; onChange: (v: string) => void; invalid?: boolean }) {
+  const field = useFieldProps(id);
   return (
     <input
+      {...field}
       type="date"
       min="1900-01-01"
       max="2200-12-31"
@@ -114,7 +133,8 @@ export function DateInput({
 }
 
 export function MonthInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
-  return <input type="month" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={clsx(inputBase, 'num', className)} />;
+  const field = useFieldProps();
+  return <input {...field} type="month" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={clsx(inputBase, 'num', className)} />;
 }
 
 /** Campo em reais com máscara: digite só os números (ex.: 1234 → R$ 12,34). */
@@ -141,6 +161,7 @@ export function MoneyInput({
   disabled?: boolean;
   'aria-label'?: string;
 }) {
+  const field = useFieldProps(id);
   const negative = (value ?? 0) < 0;
   const text = value == null ? '' : (Math.abs(value) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
@@ -149,7 +170,7 @@ export function MoneyInput({
         {negative ? '−R$' : 'R$'}
       </span>
       <input
-        id={id}
+        {...field}
         inputMode="numeric"
         autoComplete="off"
         autoFocus={autoFocus}
@@ -185,6 +206,7 @@ export function NumberInput({
   invalid: bad,
   className,
   suffix,
+  id,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
   value: number | null | undefined;
@@ -194,9 +216,11 @@ export function NumberInput({
   invalid?: boolean;
   suffix?: string;
 }) {
+  const field = useFieldProps(id);
   return (
     <div className={clsx('relative', className)}>
       <input
+        {...field}
         inputMode="numeric"
         value={value ?? ''}
         onChange={(e) => {
@@ -221,11 +245,13 @@ export function Select({
   invalid: bad,
   className,
   children,
+  id,
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
+  const field = useFieldProps(id);
   return (
     <div className={clsx('relative', className)}>
-      <select className={clsx(inputBase, 'appearance-none pr-9', bad && invalid)} {...rest}>
+      <select {...field} className={clsx(inputBase, 'appearance-none pr-9', bad && invalid)} {...rest}>
         {children}
       </select>
       <ChevronDown className="text-ink-3 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
