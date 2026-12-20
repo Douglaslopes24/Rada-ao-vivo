@@ -1,0 +1,262 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens de design. Fundo da página (--canvas) precisa combinar com a barra de título
+ * nativa (CHROME em src/main/index.ts). Cores de gráfico validadas para daltonismo
+ * contra as superfícies do cartão (#ffffff / #121a2c).
+ */
+:root {
+  color-scheme: light;
+  --canvas: #f4f6fa;
+  --surface: #ffffff;
+  --subtle: #f7f9fc;
+  --hover: #eef2f7;
+  --line: #e4e9f0;
+  --line-strong: #cdd6e2;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --brand: #0c9467;
+  --brand-strong: #087a55;
+  --brand-soft: #e2f5ec;
+  --brand-ink: #ffffff;
+  --gold: #c9971a;
+  --pos: #047857;
+  --neg: #be123c;
+  --warn: #b45309;
+  --warn-soft: #fff4e0;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --info: #2563eb;
+  --info-soft: #e8f0fe;
+  --ok-soft: #e3f6ec;
+  --side: #0c1424;
+  --side-2: #142038;
+  --side-ink: #d4dbe7;
+  --side-ink-2: #8794ab;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 6px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 12px 40px rgb(15 23 42 / 0.18), 0 2px 8px rgb(15 23 42 / 0.08);
+  /* gráficos */
+  --chart-surface: #ffffff;
+  --chart-grid: #e9edf2;
+  --chart-axis: #c2c9d3;
+  --chart-ink: #64748b;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-neutral: #334155;
+  --meter-track: #e5edf8;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0b1120;
+  --surface: #121a2c;
+  --subtle: #0f1727;
+  --hover: #1a2439;
+  --line: #1f2a40;
+  --line-strong: #2c3a55;
+  --ink: #e7ecf4;
+  --ink-2: #a8b4c7;
+  --ink-3: #8592a8;
+  --brand: #22c38e;
+  --brand-strong: #3ad6a1;
+  --brand-soft: rgb(34 195 142 / 0.13);
+  --brand-ink: #052e20;
+  --gold: #e6b53a;
+  --pos: #4ade9b;
+  --neg: #fb7185;
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.12);
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.13);
+  --info: #60a5fa;
+  --info-soft: rgb(96 165 250 / 0.13);
+  --ok-soft: rgb(74 222 155 / 0.12);
+  --side: #070c18;
+  --side-2: #111a2e;
+  --side-ink: #d4dbe7;
+  --side-ink-2: #7f8ca3;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 16px 48px rgb(0 0 0 / 0.55);
+  --chart-surface: #121a2c;
+  --chart-grid: #1e293d;
+  --chart-axis: #34425c;
+  --chart-ink: #8f9bb0;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-neutral: #cbd5e1;
+  --meter-track: #1c2a44;
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-gold: var(--gold);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ok-soft: var(--ok-soft);
+  --color-side: var(--side);
+  --color-side-2: var(--side-2);
+  --color-side-ink: var(--side-ink);
+  --color-side-ink-2: var(--side-ink-2);
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+  .card {
+    @apply bg-surface border-line rounded-2xl border shadow-card;
+  }
+  .eyebrow {
+    @apply text-ink-3 text-[11px] font-semibold tracking-[0.08em] uppercase;
+  }
+  .table-base {
+    @apply w-full border-separate border-spacing-0 text-left;
+  }
+  .table-base th {
+    @apply bg-subtle text-ink-3 border-line sticky top-0 z-[1] border-b px-4 py-2.5 text-[11.5px] font-semibold tracking-wide whitespace-nowrap uppercase;
+  }
+  .table-base td {
+    @apply border-line border-b px-4 py-3 align-middle;
+  }
+  .table-base tbody tr {
+    @apply transition-colors;
+  }
+  .table-base tbody tr:hover td {
+    @apply bg-hover/60;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(5 10 20 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+@keyframes fc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fc-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-rise {
+  animation: fc-rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-pop {
+  animation: fc-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-fade {
+  animation: fc-fade 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media print {
+  body {
+    overflow: visible;
+  }
+}
